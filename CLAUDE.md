@@ -14,7 +14,7 @@ npx tsx scripts/seed-admin.ts    # Seed/promote jason.carney@gmail.com to admin 
 node scripts/test-connection.mjs # Test Neon DB connectivity
 ```
 
-Deployment: `bash deploy.sh` merges `dev` → `main` and triggers Vercel auto-deploy. Never push directly to `main`.
+Push dev only. Never push main. A GitHub workflow runs checks and moves main to dev automatically, except when drizzle/ or lib/schema.ts changed, which Jason merges by hand after running the migration.
 
 ## Architecture
 
