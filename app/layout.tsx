@@ -88,6 +88,7 @@ export default function RootLayout({
         <Script
           src="https://cloud.umami.is/script.js"
           data-website-id="5cfaccab-92d7-4059-8a82-f9d71f0dc77e"
+          data-exclude-search="true"
           strategy="afterInteractive"
         />
       </body>
