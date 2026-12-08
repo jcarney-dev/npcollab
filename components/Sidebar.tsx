@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { SidebarSponsorCard } from './SponsorCard';
+import { LogoHorizontal } from './brand/Logo';
 import type { Sponsor, UserV2 } from '@/lib/schema';
 
 type NavItem = { label: string; href: string; icon: string; disabled?: boolean; coming?: boolean };
@@ -564,7 +565,9 @@ export default function Sidebar({ isOpen, onClose, sponsor, adPreviewMode = fals
     <>
       <aside className={`sidebar${isOpen ? ' open' : ''}`} id="sidebar">
         <div className="sidebar-logo">
-          <Link href="/" className="wordmark" onClick={onClose}>NP<span>Collab</span></Link>
+          <Link href="/" className="wordmark sidebar-logo-link" onClick={onClose} aria-label="NPCollab home">
+            <LogoHorizontal tone="dark" height={40} />
+          </Link>
           <span className="tagline">Australian Nurse Practitioner Resources</span>
         </div>
 
