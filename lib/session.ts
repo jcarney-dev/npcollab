@@ -58,17 +58,11 @@ export const SESSION_COOKIE_NAME = SESSION_COOKIE;
 
 /**
  * Shared admin auth helper for API route handlers.
- * Checks npcollab_session JWT (role === 'admin') first.
- * Falls back to npcollab_admin cookie for backwards compatibility.
+ * Requires a valid npcollab_session JWT with role === 'admin'.
  */
 export async function requireAdmin(req: NextRequest): Promise<boolean> {
-  // Primary: JWT session cookie
   const sessionToken = req.cookies.get(SESSION_COOKIE)?.value;
-  if (sessionToken) {
-    const session = await verifySessionToken(sessionToken);
-    if (session?.role === 'admin') return true;
-  }
-  // Fallback: legacy password cookie
-  const adminCookie = req.cookies.get('npcollab_admin');
-  return !!(adminCookie?.value && adminCookie.value === process.env.ADMIN_PASSWORD);
+  if (!sessionToken) return false;
+  const session = await verifySessionToken(sessionToken);
+  return session?.role === 'admin';
 }

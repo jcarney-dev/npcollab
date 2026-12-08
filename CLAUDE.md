@@ -22,7 +22,7 @@ Deployment: `bash deploy.sh` merges `dev` → `main` and triggers Vercel auto-de
 
 - `app/(main)/` — All authenticated routes. Auth + approval enforced in `app/(main)/layout.tsx` via `getSession()`. Redirects to `/login` if session is missing or user is not `approved && active`.
 - `app/(public)/` — Unauthenticated routes: `/login`, `/auth/verify`, `/request-access`, and mentor-review token pages.
-- `app/admin/` — Admin-only panel. Protected by `requireAdmin()` in `lib/session.ts`, which checks JWT `role === 'admin'` or legacy `npcollab_admin` cookie.
+- `app/admin/` — Admin-only panel. Protected by `requireAdmin()` in `lib/session.ts`, which requires a valid session JWT with `role === 'admin'` (the legacy `npcollab_admin` cookie fallback has been removed).
 - `app/api/` — All API routes. Consistent pattern: `try/catch` wrapping DB calls, `logError('[route-name]', err)` in catch blocks, `NextResponse.json({ error }, { status })` responses.
 
 ### Auth Flow
