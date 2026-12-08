@@ -9,6 +9,7 @@ import {
   numeric,
   serial,
   jsonb,
+  index,
 } from 'drizzle-orm/pg-core';
 
 // access_requests
@@ -144,14 +145,33 @@ export const usersV2 = pgTable('users_v2', {
 });
 
 // magic_links
+// `token` held the plain link token in older rows. New rows leave it null and
+// store only `token_hash` (SHA-256 hex of the token). `code_hash` is an HMAC of
+// the six-digit code sent in the same email; `code_attempts` caps guesses at 5.
 export const magicLinks = pgTable('magic_links', {
-  id:        uuid('id').primaryKey().defaultRandom(),
-  email:     text('email').notNull(),
-  token:     text('token').notNull().unique(),
-  expiresAt: timestamp('expires_at').notNull(),
-  used:      boolean('used').notNull().default(false),
-  createdAt: timestamp('created_at').notNull().defaultNow(),
+  id:           uuid('id').primaryKey().defaultRandom(),
+  email:        text('email').notNull(),
+  token:        text('token').unique(),
+  tokenHash:    text('token_hash').unique(),
+  codeHash:     text('code_hash'),
+  codeAttempts: integer('code_attempts').notNull().default(0),
+  expiresAt:    timestamp('expires_at').notNull(),
+  used:         boolean('used').notNull().default(false),
+  createdAt:    timestamp('created_at').notNull().defaultNow(),
 });
+
+// auth_rate_events — one row per login-link request or code attempt, used for
+// database-backed rate limiting (per email and per IP, sliding 15-minute window).
+export const authRateEvents = pgTable('auth_rate_events', {
+  id:        serial('id').primaryKey(),
+  kind:      text('kind').notNull(),
+  email:     text('email'),
+  ip:        text('ip'),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+}, (t) => [
+  index('auth_rate_events_kind_email_idx').on(t.kind, t.email, t.createdAt),
+  index('auth_rate_events_kind_ip_idx').on(t.kind, t.ip, t.createdAt),
+]);
 
 // admin_actions
 export const adminActions = pgTable('admin_actions', {
@@ -336,6 +356,7 @@ export type UserV2               = typeof usersV2.$inferSelect;
 export type NewUserV2            = typeof usersV2.$inferInsert;
 export type MagicLink            = typeof magicLinks.$inferSelect;
 export type NewMagicLink         = typeof magicLinks.$inferInsert;
+export type AuthRateEvent        = typeof authRateEvents.$inferSelect;
 export type AdminAction          = typeof adminActions.$inferSelect;
 export type NewAdminAction       = typeof adminActions.$inferInsert;
 export type SiteSetting          = typeof siteSettings.$inferSelect;
