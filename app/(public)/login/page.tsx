@@ -1,37 +1,176 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 
-export default function LoginPage() {
+const labelStyle: React.CSSProperties = {
+  display: 'block',
+  fontSize: '12px',
+  fontWeight: 600,
+  color: 'var(--text-muted)',
+  textTransform: 'uppercase',
+  letterSpacing: '0.05em',
+  marginBottom: '6px',
+};
+
+const inputStyle: React.CSSProperties = {
+  width: '100%',
+  padding: '11px 14px',
+  border: '1.5px solid var(--border)',
+  borderRadius: '7px',
+  fontSize: '15px',
+  fontFamily: 'var(--font-body)',
+  color: 'var(--text)',
+  boxSizing: 'border-box',
+  outline: 'none',
+  transition: 'border-color 0.15s',
+};
+
+const linkButtonStyle: React.CSSProperties = {
+  background: 'none',
+  border: 'none',
+  color: 'var(--gold)',
+  fontWeight: 600,
+  cursor: 'pointer',
+  padding: 0,
+  fontSize: '13px',
+  textDecoration: 'underline',
+  fontFamily: 'var(--font-body)',
+};
+
+function submitButtonStyle(disabled: boolean): React.CSSProperties {
+  return {
+    width: '100%',
+    padding: '12px',
+    background: disabled ? 'var(--navy-light)' : 'var(--navy)',
+    color: '#fff',
+    border: 'none',
+    borderRadius: '7px',
+    fontSize: '15px',
+    fontWeight: 700,
+    fontFamily: 'var(--font-body)',
+    cursor: disabled ? 'not-allowed' : 'pointer',
+    transition: 'background 0.15s',
+    letterSpacing: '0.01em',
+  };
+}
+
+const focusGold = (e: React.FocusEvent<HTMLInputElement>) => { e.currentTarget.style.borderColor = 'var(--gold)'; };
+const blurBorder = (e: React.FocusEvent<HTMLInputElement>) => { e.currentTarget.style.borderColor = 'var(--border)'; };
+
+const RESEND_COOLDOWN_SECONDS = 30;
+
+function LoginInner() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  // Passed to the server, which only accepts a relative path on this site
+  const redirect = searchParams.get('redirect') ?? '';
+
+  const [step, setStep] = useState<'email' | 'code'>(searchParams.get('code') ? 'code' : 'email');
+  const [emailSent, setEmailSent] = useState(false);
   const [email, setEmail] = useState('');
-  const [submitted, setSubmitted] = useState(false);
+  const [code, setCode] = useState('');
+  const [remember, setRemember] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [cooldown, setCooldown] = useState(0);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const t = setTimeout(() => setCooldown(c => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [cooldown]);
+
+  async function requestLink(): Promise<boolean> {
+    const res = await fetch('/api/auth/request-login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email.trim().toLowerCase(), redirect }),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      setError(json.error || 'Something went wrong. Please try again.');
+      return false;
+    }
+    return true;
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!email.trim()) return;
     setLoading(true);
     setError('');
+    setNotice('');
     try {
-      const res = await fetch('/api/auth/request-login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim().toLowerCase() }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        setError(json.error || 'Something went wrong. Please try again.');
-        return;
+      if (await requestLink()) {
+        setEmailSent(true);
+        setCode('');
+        setStep('code');
+        setCooldown(RESEND_COOLDOWN_SECONDS);
       }
-      setSubmitted(true);
     } catch {
       setError('Network error. Please try again.');
     } finally {
       setLoading(false);
     }
   }
+
+  async function handleResend() {
+    if (!email.trim() || cooldown > 0) return;
+    setLoading(true);
+    setError('');
+    setNotice('');
+    try {
+      if (await requestLink()) {
+        setEmailSent(true);
+        setNotice('We sent another email. Use the code from the newest one.');
+        setCooldown(RESEND_COOLDOWN_SECONDS);
+      }
+    } catch {
+      setError('Network error. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleCode(e: React.FormEvent) {
+    e.preventDefault();
+    const cleanCode = code.replace(/\D/g, '');
+    if (!email.trim() || cleanCode.length !== 6) return;
+    setLoading(true);
+    setError('');
+    setNotice('');
+    try {
+      const res = await fetch('/api/auth/verify-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim().toLowerCase(), code: cleanCode, remember, redirect }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        router.replace(json.redirect || '/dashboard');
+        return; // keep the button disabled while we navigate
+      }
+      setError(json.message || "That code didn't work. Please try again.");
+      setLoading(false);
+    } catch {
+      setError('Network error. Please try again.');
+      setLoading(false);
+    }
+  }
+
+  function useDifferentEmail() {
+    setStep('email');
+    setEmailSent(false);
+    setEmail('');
+    setCode('');
+    setError('');
+    setNotice('');
+  }
+
+  const cleanCodeLength = code.replace(/\D/g, '').length;
 
   return (
     <div style={{
@@ -76,43 +215,156 @@ export default function LoginPage() {
           padding: '40px',
           boxShadow: '0 20px 60px rgba(0,0,0,0.3)',
         }}>
-          {submitted ? (
-            <div style={{ textAlign: 'center' }}>
-              <div style={{ fontSize: '48px', marginBottom: '16px' }}>📬</div>
-              <h2 style={{
-                fontFamily: 'var(--font-heading)',
-                fontWeight: 700,
-                fontSize: '22px',
-                color: 'var(--navy)',
-                margin: '0 0 12px',
-              }}>Check your email</h2>
-              <p style={{
-                color: 'var(--text-muted)',
-                fontSize: '15px',
-                lineHeight: 1.6,
-                margin: '0 0 20px',
-              }}>
-                We sent you a login link. It expires in 15 minutes.
-              </p>
-              <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: 0 }}>
-                Didn&apos;t receive it? Check your spam folder or{' '}
-                <button
-                  onClick={() => { setSubmitted(false); setEmail(''); }}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: 'var(--gold)',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    padding: 0,
-                    fontSize: '13px',
-                    textDecoration: 'underline',
-                  }}
-                >
-                  try again
-                </button>.
-              </p>
+          {error && (
+            <div role="alert" style={{
+              padding: '10px 14px',
+              borderRadius: '6px',
+              background: '#fef2f2',
+              border: '1px solid #fecaca',
+              color: 'var(--error)',
+              fontSize: '13px',
+              lineHeight: 1.5,
+              marginBottom: '16px',
+            }}>
+              {error}
             </div>
+          )}
+
+          {step === 'code' ? (
+            <>
+              <div style={{ textAlign: 'center' }}>
+                <div style={{ fontSize: '48px', marginBottom: '16px' }}>📬</div>
+                <h2 style={{
+                  fontFamily: 'var(--font-heading)',
+                  fontWeight: 700,
+                  fontSize: '22px',
+                  color: 'var(--navy)',
+                  margin: '0 0 12px',
+                }}>{emailSent ? 'Check your email' : 'Enter your login code'}</h2>
+                <p style={{
+                  color: 'var(--text-muted)',
+                  fontSize: '15px',
+                  lineHeight: 1.6,
+                  margin: '0 0 24px',
+                }}>
+                  {emailSent ? (
+                    <>
+                      If <strong style={{ color: 'var(--text)' }}>{email.trim()}</strong> belongs to an approved account,
+                      we&apos;ve sent a login link and a six-digit code. Click the link, or enter the code below.
+                      Both expire in 15 minutes.
+                    </>
+                  ) : (
+                    <>Enter your email address and the six-digit code from your login email.</>
+                  )}
+                </p>
+              </div>
+
+              {notice && (
+                <div role="status" style={{
+                  padding: '10px 14px',
+                  borderRadius: '6px',
+                  background: '#f0fdf4',
+                  border: '1px solid #bbf7d0',
+                  color: '#166534',
+                  fontSize: '13px',
+                  marginBottom: '16px',
+                }}>
+                  {notice}
+                </div>
+              )}
+
+              <form onSubmit={handleCode}>
+                {!emailSent && (
+                  <div style={{ marginBottom: '16px' }}>
+                    <label htmlFor="login-email" style={labelStyle}>Email address</label>
+                    <input
+                      id="login-email"
+                      type="email"
+                      autoComplete="email"
+                      value={email}
+                      onChange={e => setEmail(e.target.value)}
+                      placeholder="you@example.com"
+                      required
+                      autoFocus
+                      style={inputStyle}
+                      onFocus={focusGold}
+                      onBlur={blurBorder}
+                    />
+                  </div>
+                )}
+
+                <div style={{ marginBottom: '16px' }}>
+                  <label htmlFor="login-code" style={labelStyle}>Six-digit code</label>
+                  <input
+                    id="login-code"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    pattern="[0-9 ]*"
+                    maxLength={7}
+                    value={code}
+                    onChange={e => setCode(e.target.value.replace(/[^\d ]/g, ''))}
+                    placeholder="123 456"
+                    required
+                    autoFocus={emailSent}
+                    style={{
+                      ...inputStyle,
+                      fontSize: '22px',
+                      letterSpacing: '0.2em',
+                      textAlign: 'center',
+                      fontFamily: "'SFMono-Regular', Menlo, Consolas, monospace",
+                    }}
+                    onFocus={focusGold}
+                    onBlur={blurBorder}
+                  />
+                </div>
+
+                <label style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  fontSize: '14px',
+                  color: 'var(--text)',
+                  marginBottom: '20px',
+                  cursor: 'pointer',
+                }}>
+                  <input
+                    type="checkbox"
+                    checked={remember}
+                    onChange={e => setRemember(e.target.checked)}
+                    style={{ width: '16px', height: '16px', accentColor: 'var(--navy)' }}
+                  />
+                  Remember this device for 30 days
+                </label>
+
+                <button
+                  type="submit"
+                  disabled={loading || cleanCodeLength !== 6 || !email.trim()}
+                  style={submitButtonStyle(loading || cleanCodeLength !== 6 || !email.trim())}
+                >
+                  {loading ? 'Checking…' : 'Log in'}
+                </button>
+              </form>
+
+              <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: '20px 0 0', textAlign: 'center', lineHeight: 1.7 }}>
+                {emailSent ? (
+                  <>
+                    Didn&apos;t receive it? Check your spam or junk folder, or{' '}
+                    {cooldown > 0 ? (
+                      <span>send it again in {cooldown}s</span>
+                    ) : (
+                      <button type="button" onClick={handleResend} disabled={loading} style={linkButtonStyle}>
+                        send it again
+                      </button>
+                    )}
+                    .<br />
+                  </>
+                ) : null}
+                <button type="button" onClick={useDifferentEmail} style={linkButtonStyle}>
+                  {emailSent ? 'Use a different email address' : 'Send me a login email instead'}
+                </button>
+              </p>
+            </>
           ) : (
             <>
               <h1 style={{
@@ -128,81 +380,44 @@ export default function LoginPage() {
                 margin: '0 0 28px',
                 lineHeight: 1.5,
               }}>
-                Enter your email address and we&apos;ll send you a one-time login link.
+                Enter your email address and we&apos;ll send you a one-time login link and code.
               </p>
-
-              {error && (
-                <div style={{
-                  padding: '10px 14px',
-                  borderRadius: '6px',
-                  background: '#fef2f2',
-                  border: '1px solid #fecaca',
-                  color: 'var(--error)',
-                  fontSize: '13px',
-                  marginBottom: '16px',
-                }}>
-                  {error}
-                </div>
-              )}
 
               <form onSubmit={handleSubmit}>
                 <div style={{ marginBottom: '16px' }}>
-                  <label style={{
-                    display: 'block',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    color: 'var(--text-muted)',
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.05em',
-                    marginBottom: '6px',
-                  }}>
+                  <label htmlFor="login-email" style={labelStyle}>
                     Email address
                   </label>
                   <input
+                    id="login-email"
                     type="email"
+                    autoComplete="email"
                     value={email}
                     onChange={e => setEmail(e.target.value)}
                     placeholder="you@example.com"
                     required
                     autoFocus
-                    style={{
-                      width: '100%',
-                      padding: '11px 14px',
-                      border: '1.5px solid var(--border)',
-                      borderRadius: '7px',
-                      fontSize: '15px',
-                      fontFamily: 'var(--font-body)',
-                      color: 'var(--text)',
-                      boxSizing: 'border-box',
-                      outline: 'none',
-                      transition: 'border-color 0.15s',
-                    }}
-                    onFocus={e => { e.currentTarget.style.borderColor = 'var(--gold)'; }}
-                    onBlur={e => { e.currentTarget.style.borderColor = 'var(--border)'; }}
+                    style={inputStyle}
+                    onFocus={focusGold}
+                    onBlur={blurBorder}
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={loading || !email.trim()}
-                  style={{
-                    width: '100%',
-                    padding: '12px',
-                    background: loading || !email.trim() ? 'var(--navy-light)' : 'var(--navy)',
-                    color: '#fff',
-                    border: 'none',
-                    borderRadius: '7px',
-                    fontSize: '15px',
-                    fontWeight: 700,
-                    fontFamily: 'var(--font-body)',
-                    cursor: loading || !email.trim() ? 'not-allowed' : 'pointer',
-                    transition: 'background 0.15s',
-                    letterSpacing: '0.01em',
-                  }}
+                  style={submitButtonStyle(loading || !email.trim())}
                 >
                   {loading ? 'Sending…' : 'Send Login Link'}
                 </button>
               </form>
+
+              <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: '16px 0 0', textAlign: 'center' }}>
+                Already have a code?{' '}
+                <button type="button" onClick={() => { setError(''); setStep('code'); }} style={linkButtonStyle}>
+                  Enter it here
+                </button>
+              </p>
 
               <div style={{
                 marginTop: '24px',
@@ -238,5 +453,13 @@ export default function LoginPage() {
         </p>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginInner />
+    </Suspense>
   );
 }
