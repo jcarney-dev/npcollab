@@ -3,6 +3,8 @@ import { db } from '@/lib/db';
 import { users, sponsors, podcastSubscribers, podcastBroadcasts, newsItems, jobListings, courses, siteSettings, usersV2, moduleContributors, streamAccessGrants, portfolioEntries, errorLogs } from '@/lib/schema';
 import { eq, desc, count, isNull } from 'drizzle-orm';
 import AdminDashboard from '@/components/AdminDashboard';
+import { redirect } from 'next/navigation';
+import { getSession } from '@/lib/session';
 
 export const metadata: Metadata = {
   title: 'Admin — NPCollab',
@@ -12,6 +14,21 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function AdminPage() {
+  // Own check, in addition to proxy.ts: valid session JWT with role 'admin',
+  // and the account must still be an active admin in the database.
+  const session = await getSession();
+  if (!session || session.role !== 'admin') {
+    redirect('/login?redirect=%2Fadmin');
+  }
+  const [adminUser] = await db
+    .select({ role: usersV2.role, active: usersV2.active, approved: usersV2.approved })
+    .from(usersV2)
+    .where(eq(usersV2.id, session.userId))
+    .limit(1);
+  if (!adminUser || adminUser.role !== 'admin' || !adminUser.active || !adminUser.approved) {
+    redirect('/login?redirect=%2Fadmin');
+  }
+
   const [
     allUsers,
     allSponsors,
