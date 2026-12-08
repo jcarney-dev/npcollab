@@ -6,3 +6,6 @@ dist/
 .next/
 .env.local
 tsconfig.tsbuildinfo
+drafts/
+brand-kit/
+design/
