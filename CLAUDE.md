@@ -22,18 +22,18 @@ Push dev only. Never push main. A GitHub workflow runs checks and moves main to 
 
 - `app/(main)/` — All authenticated routes. Auth + approval enforced in `app/(main)/layout.tsx` via `getSession()`. Redirects to `/login` if session is missing or user is not `approved && active`.
 - `app/(public)/` — Unauthenticated routes: `/login`, `/auth/verify`, `/request-access`, and mentor-review token pages.
-- `app/admin/` — Admin-only panel. Protected by `requireAdmin()` in `lib/session.ts`, which requires a valid session JWT with `role === 'admin'` (the legacy `npcollab_admin` cookie fallback has been removed).
+- `app/admin/` — Admin-only panel. `app/admin/page.tsx` checks the session and the users_v2 admin role on the server (redirecting to `/login`), in addition to `proxy.ts`. Admin API routes are protected by `requireAdmin()` in `lib/session.ts`, which requires a valid session JWT with `role === 'admin'` (the legacy `npcollab_admin` cookie fallback has been removed).
 - `app/api/` — All API routes. Consistent pattern: `try/catch` wrapping DB calls, `logError('[route-name]', err)` in catch blocks, `NextResponse.json({ error }, { status })` responses.
 
 ### Auth Flow
 
-Passwordless magic-link. `/api/auth/request-login` generates a 32-hex token (15min TTL) stored in `magic_links`. On `/api/auth/verify`: token validated, JWT HS256 session created (7-day), set as `npcollab_session` httpOnly cookie. Users must be `approved: true && active: true` to receive a login link. `request-login` always returns the same message to prevent email enumeration.
+Passwordless magic link plus six-digit code, both in the same email (`lib/login-links.ts`). `/api/auth/request-login` creates a 64-hex token and a code (15 min TTL). `magic_links` stores only `token_hash` (SHA-256) and `code_hash` (HMAC with `ACCESS_COOKIE_SECRET`). Older rows may still hold a plain `token`, which is matched as a fallback. Opening `/auth/verify` never uses the token. The person clicks Continue, which POSTs to `/api/auth/verify`, and the link is consumed atomically (`UPDATE … WHERE used = false AND not expired RETURNING`). The code is checked by `/api/auth/verify-code`: 5 attempts per code, constant-time comparison. Rate limits live in `auth_rate_events`: 5 requests per email and 30 per IP per 15 minutes, plus 30 code attempts per IP. `request-login` always returns the same message, and the real reason for not sending goes to `error_logs`. Sessions are JWT HS256 in the `npcollab_session` httpOnly cookie: 30 days with "Remember this device", otherwise 7 days, and admins always 7 days. `?redirect=` is honoured only for relative paths (`safeRedirect`). Users must be `approved: true && active: true` to receive a link or start a session.
 
 ### Database
 
-Neon serverless PostgreSQL. Runtime uses `@neondatabase/serverless` HTTP driver (`lib/db.ts`). `drizzle-kit` CLI uses TCP `pg` driver for migrations. Schema in `lib/schema.ts` — 21 tables. Key tables: `users_v2` (main user table), `magic_links`, `stream_access_grants`, `portfolio_entries`, `mentor_review_tokens`, `page_views`, `site_settings`, `error_logs`.
+Neon serverless PostgreSQL. Runtime uses `@neondatabase/serverless` HTTP driver (`lib/db.ts`). `drizzle-kit` CLI uses TCP `pg` driver for migrations. Schema in `lib/schema.ts` — 23 tables. Key tables: `users_v2` (main user table), `magic_links`, `stream_access_grants`, `portfolio_entries`, `mentor_review_tokens`, `page_views`, `site_settings`, `error_logs`.
 
-After any schema change: run `npm run db:push` to sync with Neon.
+Schema changes need a reviewed migration that is run by hand. Change `lib/schema.ts`, then add a numbered SQL file in `drizzle/` (generate it with `drizzle-kit generate`, then review it). `drizzle/meta` stops at 0001 because 0002 onwards were written by hand, so a plain `npm run db:generate` in the repo also emits tables that already exist; generate against a refreshed snapshot in a scratch copy, or trim the file. Jason reviews the SQL, applies it with `psql --single-transaction -f` to the Neon dev branch first, then production, then merges dev into main. Don't use `db:push` or `drizzle-kit migrate` against shared databases.
 
 ### Feature Gating
 
