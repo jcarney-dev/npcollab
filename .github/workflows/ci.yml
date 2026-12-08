@@ -1,0 +1,62 @@
+name: CI and deploy
+on:
+  push:
+    branches: [dev]
+  pull_request:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run lint --if-present
+      - run: npm run build
+        env:
+          DATABASE_URL: postgres://user:pass@localhost:5432/db
+          ACCESS_COOKIE_SECRET: ci-dummy-secret-at-least-32-characters-long
+          RESEND_API_KEY: re_dummy
+          NEXT_PUBLIC_SITE_URL: https://npcollab.com
+          STRIPE_SECRET_KEY: sk_test_dummy
+          STRIPE_WEBHOOK_SECRET: whsec_dummy
+          NEXT_PUBLIC_TURNSTILE_SITE_KEY: dummy
+          TURNSTILE_SECRET_KEY: dummy
+
+  promote:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check for database changes
+        id: db
+        run: |
+          git fetch origin main
+          if git diff --name-only origin/main...HEAD | grep -E '^(drizzle/|lib/schema\.ts)'; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "::warning::Database change detected. Run the migration, then merge dev into main by hand."
+          fi
+      - name: Fast-forward main
+        if: steps.db.outputs.skip != 'true'
+        run: git push origin HEAD:main
+      - name: Smoke test
+        if: steps.db.outputs.skip != 'true'
+        run: |
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            sleep 30
+            if curl --fail --silent --show-error https://npcollab.com/api/health; then exit 0; fi
+          done
+          exit 1
