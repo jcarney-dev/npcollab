@@ -57,4 +57,4 @@ First-party only. `PageTracker` component (in `app/(main)/layout.tsx`) sends `se
 
 ## Environment Variables
 
-See `.env.example`. Required: `DATABASE_URL`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ACCESS_COOKIE_SECRET`, `NEXT_PUBLIC_SITE_URL`.
+See `.env.example`. Required: `DATABASE_URL`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `ADMIN_EMAIL`, `ACCESS_COOKIE_SECRET`, `NEXT_PUBLIC_SITE_URL`.
