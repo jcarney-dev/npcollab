@@ -1,15 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { usersV2, magicLinks } from '@/lib/schema';
+import { usersV2 } from '@/lib/schema';
 import { eq } from 'drizzle-orm';
-import { randomBytes } from 'crypto';
-import { Resend } from 'resend';
-import { verifySessionToken, SESSION_COOKIE_NAME, requireAdmin} from '@/lib/session';
+import { requireAdmin } from '@/lib/session';
+import { logError } from '@/lib/logger';
+import { createLoginLink, formatCode, loginEmailText, sendLoginEmail } from '@/lib/login-links';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
-
-
-function loginEmailHtml(name: string, loginUrl: string, year: number): string {
+function loginEmailHtml(name: string, loginUrl: string, code: string, year: number): string {
   return `<!DOCTYPE html>
 <html>
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
@@ -39,6 +36,8 @@ function loginEmailHtml(name: string, loginUrl: string, year: number): string {
               </td>
             </tr>
           </table>
+          <p style="margin:28px 0 8px;font-size:15px;color:#4A6080;line-height:1.6;text-align:center;">Or enter this code on the login page:</p>
+          <p style="margin:0;font-size:32px;font-weight:700;color:#0B1829;letter-spacing:0.15em;text-align:center;font-family:'SFMono-Regular',Menlo,Consolas,monospace;">${formatCode(code)}</p>
           <p style="margin:24px 0 0;font-size:12px;color:#94a3b8;text-align:center;line-height:1.5;">
             If you didn't request this, you can safely ignore this email.
           </p>
@@ -79,27 +78,19 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'User is not active or approved' }, { status: 400 });
   }
 
-  // Generate token — 15 min expiry
-  const token = randomBytes(16).toString('hex');
-  const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
-
-  await db.insert(magicLinks).values({
-    email:     user.email,
-    token,
-    expiresAt,
-    used:      false,
-  });
-
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://npcollab.com';
-  const loginUrl = `${siteUrl}/auth/verify?token=${token}`;
-
-  if (process.env.RESEND_API_KEY) {
-    await resend.emails.send({
-      from:    process.env.RESEND_FROM_EMAIL || 'noreply@contact.npcollab.com.au',
-      to:      user.email,
-      subject: 'Your NPCollab login link',
-      html:    loginEmailHtml(user.name.split(' ')[0], loginUrl, new Date().getFullYear()),
-    }).catch(err => console.error('[send-login] email failed:', err));
+  // Link + six-digit code, 15 min expiry. Only hashes are stored.
+  try {
+    const { code, loginUrl } = await createLoginLink(user.email.trim().toLowerCase());
+    const firstName = user.name.split(' ')[0];
+    await sendLoginEmail(
+      user.email,
+      'Your NPCollab login link',
+      loginEmailHtml(firstName, loginUrl, code, new Date().getFullYear()),
+      loginEmailText(firstName, loginUrl, code),
+    );
+  } catch (err) {
+    await logError('[admin/send-login]', err);
+    return NextResponse.json({ error: 'Login email could not be sent. See Error Logs.' }, { status: 500 });
   }
 
   return NextResponse.json({ ok: true });

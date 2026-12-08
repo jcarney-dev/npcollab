@@ -4,6 +4,16 @@ import type { NextRequest } from 'next/server';
 
 const SESSION_COOKIE = 'npcollab_session';
 const SESSION_MAX_AGE = 60 * 60 * 24 * 7; // 7 days in seconds
+const REMEMBERED_SESSION_MAX_AGE = 60 * 60 * 24 * 30; // 30 days in seconds
+
+/**
+ * Session length in seconds. "Remember this device" gives 30 days, otherwise
+ * 7 days. Admin sessions are always capped at 7 days.
+ */
+export function sessionMaxAge(role: string, remember: boolean): number {
+  if (role === 'admin') return SESSION_MAX_AGE;
+  return remember ? REMEMBERED_SESSION_MAX_AGE : SESSION_MAX_AGE;
+}
 
 function getSecret(): Uint8Array {
   const secret = process.env.ACCESS_COOKIE_SECRET;
@@ -18,11 +28,14 @@ export interface SessionPayload {
   [key: string]: unknown;
 }
 
-export async function createSessionToken(payload: SessionPayload): Promise<string> {
+export async function createSessionToken(
+  payload: SessionPayload,
+  maxAgeSeconds: number = SESSION_MAX_AGE,
+): Promise<string> {
   return new SignJWT(payload)
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
-    .setExpirationTime('7d')
+    .setExpirationTime(`${maxAgeSeconds}s`)
     .sign(getSecret());
 }
 
@@ -42,14 +55,14 @@ export async function getSession(): Promise<SessionPayload | null> {
   return verifySessionToken(token);
 }
 
-export function sessionCookieOptions(token: string) {
+export function sessionCookieOptions(token: string, maxAgeSeconds: number = SESSION_MAX_AGE) {
   return {
     name: SESSION_COOKIE,
     value: token,
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'strict' as const,
-    maxAge: SESSION_MAX_AGE,
+    maxAge: maxAgeSeconds,
     path: '/',
   };
 }
