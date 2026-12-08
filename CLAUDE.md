@@ -15,7 +15,7 @@ npx tsx scripts/seed-admin.ts    # Seed/promote jason.carney@gmail.com to admin 
 node scripts/test-connection.mjs # Test Neon DB connectivity
 ```
 
-Push dev only. Never push main. A GitHub workflow (`.github/workflows/ci.yml`) applies pending migrations to the Neon dev branch, runs checks, then backs up production to a Neon branch (`backup-<short-sha>`, kept 7 days), applies the migrations to production and fast-forwards main to dev. Pushing a commit that adds a migration therefore applies it to production too. Any change to `ci.yml` itself can't be promoted by the workflow (`GITHUB_TOKEN` may not push workflow files), so Jason merges that commit into main by hand.
+Push dev only. Never push main. A GitHub workflow (`.github/workflows/ci.yml`) applies pending migrations to the Neon dev branch, runs checks, then checks production with a read-only `--dry-run`. If production has pending migrations, it backs production up to a Neon branch (`backup-<short-sha>`, kept 7 days) and applies them. If nothing is pending, it makes no backup and doesn't migrate. Either way it then fast-forwards main to dev. Pushing a commit that adds a migration therefore applies it to production too. Any change to `ci.yml` itself can't be promoted by the workflow (`GITHUB_TOKEN` may not push workflow files), so Jason merges that commit into main by hand.
 
 ## Architecture
 
@@ -36,7 +36,7 @@ Neon serverless PostgreSQL. Runtime uses `@neondatabase/serverless` HTTP driver 
 
 Schema changes need a reviewed migration. Change `lib/schema.ts`, then add a numbered SQL file in `drizzle/` (generate it with `drizzle-kit generate`, then review it). `drizzle/meta` stops at 0001 because 0002 onwards were written by hand, so a plain `npm run db:generate` in the repo also emits tables that already exist; generate against a refreshed snapshot in a scratch copy, or trim the file. Don't use `db:push` or `drizzle-kit migrate` against shared databases.
 
-Migrations are applied by `scripts/migrate.mjs` in CI, never by hand. It records applied files in the `schema_migrations` table (0000–0015 were recorded as a baseline, not run) and runs each unapplied file in filename order, each in its own transaction, stopping at the first failure. Rules for migration files:
+Migrations are applied by `scripts/migrate.mjs` in CI, never by hand. It records applied files in the `schema_migrations` table (the first time the runner writes to a database, it records 0000–0015 as a baseline without running them) and runs each unapplied file in filename order, each in its own transaction, stopping at the first failure. Rules for migration files:
 
 - Migrations must be additive and backward compatible with the code currently live. Production is migrated before main moves, so the old code runs against the new schema for a while. Add, never drop or rename in the same release: add the new column or table, ship the code that uses it, and only drop the old one in a later release once nothing reads it.
 - New migrations are numbered `.sql` files in `drizzle/`, named `NNNN_short_name.sql` in lower case, with the next unused number.

@@ -12,14 +12,15 @@
 //   DATABASE_URL=<direct connection string> node scripts/migrate.mjs --dry-run
 //
 // --dry-run only reads: it prints what would be recorded or applied and
-// changes nothing.
+// changes nothing. In GitHub Actions it also writes pending=<count> to the
+// step outputs ($GITHUB_OUTPUT), so later steps can be skipped when it is 0.
 //
 // DATABASE_URL must be a direct (non-pooled) Neon connection string, that is a
 // host without "-pooler". It is read from the environment only, never from
 // .env.local, so the runner cannot hit a database by accident.
 
 import { Client } from '@neondatabase/serverless';
-import { readdirSync, readFileSync } from 'node:fs';
+import { appendFileSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -114,7 +115,8 @@ async function rollbackQuietly(client) {
 
 /**
  * Runs the migrations in `dir` on a connected client (anything with
- * node-postgres's query() API). Returns { baselined, applied }.
+ * node-postgres's query() API). Returns { baselined, applied, pending }:
+ * pending is only filled in by a dry run.
  */
 export async function runMigrations(client, { dir, dryRun = false, log = console.log }) {
   const files = listMigrationFiles(dir);
@@ -131,7 +133,7 @@ export async function runMigrations(client, { dir, dryRun = false, log = console
     }
     const pending = pendingFiles(files, applied);
     log(pending.length ? `Would apply:\n  ${pending.join('\n  ')}` : 'Nothing to apply.');
-    return { baselined: [], applied: [] };
+    return { baselined: [], applied: [], pending };
   }
 
   // 1. Create the table and record the baseline in one transaction, so a crash
@@ -198,7 +200,7 @@ export async function runMigrations(client, { dir, dryRun = false, log = console
   }
 
   log(applied.length ? `Done: applied ${applied.length} migration(s).` : 'Done: database is up to date, nothing to apply.');
-  return { baselined, applied };
+  return { baselined, applied, pending: [] };
 }
 
 function describeTarget(url) {
@@ -231,7 +233,10 @@ async function main() {
   const client = new Client({ connectionString: raw });
   await client.connect();
   try {
-    await runMigrations(client, { dir, dryRun });
+    const result = await runMigrations(client, { dir, dryRun });
+    if (dryRun && process.env.GITHUB_OUTPUT) {
+      appendFileSync(process.env.GITHUB_OUTPUT, `pending=${result.pending.length}\n`);
+    }
   } finally {
     await client.end();
   }
