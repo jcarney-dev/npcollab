@@ -10,11 +10,12 @@ npm run build        # Production build (TypeScript checked)
 npm run db:generate  # Generate Drizzle migration files from schema changes
 npm run db:push      # Push schema directly to Neon (dev/staging only — no migration file)
 npm run db:studio    # Open Drizzle Studio to browse the database
+npm run db:migrate -- --dry-run  # List pending migrations without changing anything (needs DATABASE_URL in the environment)
 npx tsx scripts/seed-admin.ts    # Seed/promote jason.carney@gmail.com to admin role
 node scripts/test-connection.mjs # Test Neon DB connectivity
 ```
 
-Push dev only. Never push main. A GitHub workflow runs checks and moves main to dev automatically, except when drizzle/ or lib/schema.ts changed, which Jason merges by hand after running the migration.
+Push dev only. Never push main. A GitHub workflow (`.github/workflows/ci.yml`) applies pending migrations to the Neon dev branch, runs checks, then backs up production to a Neon branch (`backup-<short-sha>`, kept 7 days), applies the migrations to production and fast-forwards main to dev. Pushing a commit that adds a migration therefore applies it to production too. Any change to `ci.yml` itself can't be promoted by the workflow (`GITHUB_TOKEN` may not push workflow files), so Jason merges that commit into main by hand.
 
 ## Architecture
 
@@ -33,7 +34,15 @@ Passwordless magic link plus six-digit code, both in the same email (`lib/login-
 
 Neon serverless PostgreSQL. Runtime uses `@neondatabase/serverless` HTTP driver (`lib/db.ts`). `drizzle-kit` CLI uses TCP `pg` driver for migrations. Schema in `lib/schema.ts` — 23 tables. Key tables: `users_v2` (main user table), `magic_links`, `stream_access_grants`, `portfolio_entries`, `mentor_review_tokens`, `page_views`, `site_settings`, `error_logs`.
 
-Schema changes need a reviewed migration that is run by hand. Change `lib/schema.ts`, then add a numbered SQL file in `drizzle/` (generate it with `drizzle-kit generate`, then review it). `drizzle/meta` stops at 0001 because 0002 onwards were written by hand, so a plain `npm run db:generate` in the repo also emits tables that already exist; generate against a refreshed snapshot in a scratch copy, or trim the file. Jason reviews the SQL, applies it with `psql --single-transaction -f` to the Neon dev branch first, then production, then merges dev into main. Don't use `db:push` or `drizzle-kit migrate` against shared databases.
+Schema changes need a reviewed migration. Change `lib/schema.ts`, then add a numbered SQL file in `drizzle/` (generate it with `drizzle-kit generate`, then review it). `drizzle/meta` stops at 0001 because 0002 onwards were written by hand, so a plain `npm run db:generate` in the repo also emits tables that already exist; generate against a refreshed snapshot in a scratch copy, or trim the file. Don't use `db:push` or `drizzle-kit migrate` against shared databases.
+
+Migrations are applied by `scripts/migrate.mjs` in CI, never by hand. It records applied files in the `schema_migrations` table (0000–0015 were recorded as a baseline, not run) and runs each unapplied file in filename order, each in its own transaction, stopping at the first failure. Rules for migration files:
+
+- Migrations must be additive and backward compatible with the code currently live. Production is migrated before main moves, so the old code runs against the new schema for a while. Add, never drop or rename in the same release: add the new column or table, ship the code that uses it, and only drop the old one in a later release once nothing reads it.
+- New migrations are numbered `.sql` files in `drizzle/`, named `NNNN_short_name.sql` in lower case, with the next unused number.
+- Never edit, rename or renumber a migration that has been applied. Write a new migration instead.
+- Don't put `BEGIN`/`COMMIT` in a migration file (the runner wraps each file in a transaction), and don't use statements that can't run in a transaction, such as `CREATE INDEX CONCURRENTLY`.
+- `DATABASE_URL` for the runner must be a direct connection string (host without `-pooler`).
 
 ### Feature Gating
 
