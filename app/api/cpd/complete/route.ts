@@ -3,6 +3,7 @@ import { db } from '@/lib/db';
 import { moduleCompletions } from '@/lib/schema';
 import { getSession } from '@/lib/session';
 import { and, eq, desc } from 'drizzle-orm';
+import { logCpdError, recordModulePass } from '@/lib/cpd';
 
 export async function POST(req: NextRequest) {
   // Validate session
@@ -55,7 +56,24 @@ export async function POST(req: NextRequest) {
   // Record the attempt — skip if already passed and this attempt also passes
   // (don't create duplicate "passed" completions; still record failed attempts)
   let newCompletionId: string | null = null;
-  if (!alreadyPassed || !passed) {
+  let firstCompletion = false;
+  if (passed && !alreadyPassed) {
+    // First pass: the completion and its CPD entry are written together, and
+    // a retry or double submit can't create a second of either (lib/cpd.ts).
+    try {
+      const result = await recordModulePass({
+        userId,
+        moduleSlug: module_slug,
+        moduleName: module_name,
+        quizScore: quiz_score,
+      });
+      newCompletionId = result.completionId;
+      firstCompletion = result.firstPass;
+    } catch (err) {
+      await logCpdError('[cpd/complete]', err);
+      return NextResponse.json({ error: 'Could not record completion' }, { status: 500 });
+    }
+  } else if (!passed) {
     const inserted = await db
       .insert(moduleCompletions)
       .values({
@@ -76,7 +94,7 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({
     success: true,
     passed,
-    firstCompletion: passed && !alreadyPassed,
+    firstCompletion,
     completionId,
   });
 }

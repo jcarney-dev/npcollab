@@ -1,0 +1,113 @@
+/**
+ * NPCollab CPD report (one registration year), A4 portrait.
+ * Built with @react-pdf/renderer, like lib/certificate.tsx.
+ * Server only: call from API routes.
+ */
+
+import React from 'react';
+import { Document, Page, View, Text, StyleSheet, renderToBuffer } from '@react-pdf/renderer';
+import type { CpdListEntry } from './cpd';
+import { activityTypeLabel, formatHours, formatIsoDate } from './cpd-shared';
+
+const NAVY   = '#0B1829';
+const TEAL   = '#1B6F73';
+const MUTED  = '#4A6080';
+const BORDER = '#DDE3EC';
+const TINT   = '#F4F8F8';
+
+const styles = StyleSheet.create({
+  page: { paddingTop: 40, paddingBottom: 64, paddingHorizontal: 40, fontSize: 9, color: NAVY, fontFamily: 'Helvetica' },
+  brand: { fontSize: 10, color: TEAL, fontFamily: 'Helvetica-Bold', letterSpacing: 1, marginBottom: 6 },
+  title: { fontSize: 18, fontFamily: 'Helvetica-Bold', marginBottom: 10 },
+  metaRow: { flexDirection: 'row', marginBottom: 3 },
+  metaLabel: { width: 110, color: MUTED },
+  metaValue: { flex: 1, fontFamily: 'Helvetica-Bold' },
+  table: { marginTop: 16, borderTopWidth: 1, borderTopColor: BORDER },
+  headRow: { flexDirection: 'row', backgroundColor: TEAL, color: '#FFFFFF', fontFamily: 'Helvetica-Bold' },
+  row: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: BORDER },
+  rowAlt: { backgroundColor: TINT },
+  cell: { paddingVertical: 5, paddingHorizontal: 5 },
+  cDate: { width: 62 },
+  cTitle: { flex: 1 },
+  cType: { width: 105 },
+  cProvider: { width: 95 },
+  cSource: { width: 55 },
+  cHours: { width: 40, textAlign: 'right' },
+  totalRow: { flexDirection: 'row', borderTopWidth: 2, borderTopColor: TEAL, fontFamily: 'Helvetica-Bold' },
+  empty: { marginTop: 16, color: MUTED },
+  footer: { position: 'absolute', bottom: 28, left: 40, right: 40, flexDirection: 'row', justifyContent: 'space-between', fontSize: 8, color: MUTED },
+  footerText: { flex: 1, paddingRight: 12 },
+});
+
+export interface CpdReportProps {
+  memberName: string;
+  yearLabel: string;
+  yearRange: string;
+  entries: CpdListEntry[];
+  totalHours: string;
+  generatedOn: string;
+}
+
+export async function renderCpdReport(props: CpdReportProps): Promise<Buffer> {
+  const { memberName, yearLabel, yearRange, entries, totalHours, generatedOn } = props;
+
+  const doc = (
+    <Document title={`CPD record ${yearLabel}`} author="NPCollab">
+      <Page size="A4" style={styles.page}>
+        <Text style={styles.brand}>NPCOLLAB</Text>
+        <Text style={styles.title}>CPD record</Text>
+
+        <View style={styles.metaRow}>
+          <Text style={styles.metaLabel}>Member</Text>
+          <Text style={styles.metaValue}>{memberName}</Text>
+        </View>
+        <View style={styles.metaRow}>
+          <Text style={styles.metaLabel}>Registration year</Text>
+          <Text style={styles.metaValue}>{yearLabel} ({yearRange})</Text>
+        </View>
+        <View style={styles.metaRow}>
+          <Text style={styles.metaLabel}>Total hours</Text>
+          <Text style={styles.metaValue}>{formatHours(totalHours)}</Text>
+        </View>
+
+        {entries.length === 0 ? (
+          <Text style={styles.empty}>No CPD entries in this registration year.</Text>
+        ) : (
+          <View style={styles.table}>
+            <View style={styles.headRow} fixed>
+              <Text style={[styles.cell, styles.cDate]}>Date</Text>
+              <Text style={[styles.cell, styles.cTitle]}>Activity</Text>
+              <Text style={[styles.cell, styles.cType]}>Type</Text>
+              <Text style={[styles.cell, styles.cProvider]}>Provider</Text>
+              <Text style={[styles.cell, styles.cSource]}>Source</Text>
+              <Text style={[styles.cell, styles.cHours]}>Hours</Text>
+            </View>
+            {entries.map((e, i) => (
+              <View key={e.id} style={i % 2 === 1 ? [styles.row, styles.rowAlt] : styles.row} wrap={false}>
+                <Text style={[styles.cell, styles.cDate]}>{formatIsoDate(e.activityDate)}</Text>
+                <Text style={[styles.cell, styles.cTitle]}>{e.title}</Text>
+                <Text style={[styles.cell, styles.cType]}>{activityTypeLabel(e.activityType)}</Text>
+                <Text style={[styles.cell, styles.cProvider]}>{e.provider ?? ''}</Text>
+                <Text style={[styles.cell, styles.cSource]}>{e.source === 'module' ? 'Module' : 'Manual'}</Text>
+                <Text style={[styles.cell, styles.cHours]}>{formatHours(e.hours)}</Text>
+              </View>
+            ))}
+            <View style={styles.totalRow} wrap={false}>
+              <Text style={[styles.cell, styles.cTitle]}>Total ({entries.length} {entries.length === 1 ? 'entry' : 'entries'})</Text>
+              <Text style={[styles.cell, styles.cHours]}>{formatHours(totalHours)}</Text>
+            </View>
+          </View>
+        )}
+
+        <View style={styles.footer} fixed>
+          <Text style={styles.footerText}>
+            Generated by NPCollab on {generatedOn}. Educational and record-keeping purposes only.
+          </Text>
+          <Text render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages}`} />
+        </View>
+      </Page>
+    </Document>
+  );
+
+  return renderToBuffer(doc);
+}
