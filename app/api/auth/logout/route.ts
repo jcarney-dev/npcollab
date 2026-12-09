@@ -7,7 +7,7 @@ export async function POST() {
   const cookieBase = {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
-    sameSite: 'strict' as const,
+    sameSite: 'lax' as const,
     maxAge: 0,
     path: '/',
   };
