@@ -6,6 +6,7 @@ import { db } from '@/lib/db';
 import { usersV2, siteSettings, streamAccessGrants } from '@/lib/schema';
 import { eq, like, or, and, inArray, isNull } from 'drizzle-orm';
 import type { UserV2 } from '@/lib/schema';
+import { SPACES_PREVIEW_KEY } from '@/lib/spaces';
 
 // Force dynamic so ad_preview_mode, session and lock states are read from DB on every request
 export const dynamic = 'force-dynamic';
@@ -16,6 +17,9 @@ export default async function MainLayout({ children }: { children: React.ReactNo
   let sessionUser: UserV2 | null = null;
   let lockedSettings: Record<string, string> = {};
   let userGrantedStreams: string[] = [];
+  // Record, Connect and Events: admins only, and only when the flag is on.
+  // Stays false if anything below fails.
+  let showPreviewSpaces = false;
 
   try {
     const [sponsor, preview, session, lockRows] = await Promise.all([
@@ -23,14 +27,22 @@ export default async function MainLayout({ children }: { children: React.ReactNo
       isAdPreviewMode(),
       getSession(),
       db.select().from(siteSettings).where(
-        or(like(siteSettings.key, 'module_lock_%'), like(siteSettings.key, 'stream_lock_%'))
+        or(
+          like(siteSettings.key, 'module_lock_%'),
+          like(siteSettings.key, 'stream_lock_%'),
+          eq(siteSettings.key, SPACES_PREVIEW_KEY),
+        )
       ),
     ]);
 
     sidebarSponsor = sponsor;
     adPreview = preview;
 
-    for (const row of lockRows) lockedSettings[row.key] = row.value ?? '';
+    let spacesPreviewOn = false;
+    for (const row of lockRows) {
+      if (row.key === SPACES_PREVIEW_KEY) spacesPreviewOn = row.value === 'true';
+      else lockedSettings[row.key] = row.value ?? '';
+    }
 
     if (session?.userId) {
       const [user] = await db
@@ -41,6 +53,7 @@ export default async function MainLayout({ children }: { children: React.ReactNo
 
       if (user && user.active && user.approved) {
         sessionUser = user;
+        showPreviewSpaces = spacesPreviewOn && user.role === 'admin';
       }
 
       // Check which globally-locked streams this user has been granted access to
@@ -73,6 +86,7 @@ export default async function MainLayout({ children }: { children: React.ReactNo
       sessionUser={sessionUser}
       lockedSettings={lockedSettings}
       userGrantedStreams={userGrantedStreams}
+      showPreviewSpaces={showPreviewSpaces}
     >
       {children}
       {sessionUser && <PageTracker userId={sessionUser.id} />}

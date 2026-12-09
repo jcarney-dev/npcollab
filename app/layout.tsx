@@ -66,8 +66,10 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: '/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
-      { url: '/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
+      // Brand-kit SVG first; favicon.ico is only for browsers without SVG
+      // favicons. The old 16/32px PNGs stay in public/ but are no longer
+      // listed, so browsers don't pick them over the SVG.
+      { url: '/brand/npcollab-favicon.svg', type: 'image/svg+xml', sizes: 'any' },
       { url: '/favicon.ico', sizes: '32x32' },
     ],
     apple: [

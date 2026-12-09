@@ -2,6 +2,7 @@
 
 import React, { useState, useTransition } from 'react';
 import type { User, Sponsor, PodcastSubscriber, NewsItem, JobListing, PodcastBroadcast, Course, UserV2, ModuleContributor, StreamAccessGrant, PortfolioEntry, ErrorLog } from '@/lib/schema';
+import { SPACES_PREVIEW_KEY } from '@/lib/spaces';
 
 type StreamGrantWithUser = StreamAccessGrant & { userName: string | null; userEmail: string | null };
 type PortfolioEntryWithUser = PortfolioEntry & { userName: string | null; userEmail: string | null };
@@ -2375,6 +2376,7 @@ function ModulesSection({ initialSettings }: { initialSettings: Record<string, s
 
 function SettingsSection({ initialSettings }: { initialSettings: Record<string, string> }) {
   const [adPreview, setAdPreview] = useState(initialSettings.ad_preview_mode === 'true');
+  const [spacesPreview, setSpacesPreview] = useState(initialSettings[SPACES_PREVIEW_KEY] === 'true');
   const [umamiUrl, setUmamiUrl] = useState(initialSettings.umami_dashboard_url || '');
   const [saving, setSaving] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
@@ -2408,6 +2410,12 @@ function SettingsSection({ initialSettings }: { initialSettings: Record<string, 
     const newVal = !adPreview;
     setAdPreview(newVal);
     await saveSetting('ad_preview_mode', String(newVal));
+  }
+
+  async function toggleSpacesPreview() {
+    const newVal = !spacesPreview;
+    setSpacesPreview(newVal);
+    await saveSetting(SPACES_PREVIEW_KEY, String(newVal));
   }
 
   const fieldStyle = { width: '100%', padding: '8px 12px', border: '1px solid var(--border)', borderRadius: '6px', fontSize: '14px', fontFamily: 'var(--font-body)', boxSizing: 'border-box' } as const;
@@ -2450,6 +2458,37 @@ function SettingsSection({ initialSettings }: { initialSettings: Record<string, 
             }}
           >
             {saving === 'ad_preview_mode' ? 'Saving…' : adPreview ? '✓ On' : 'Off'}
+          </button>
+        </div>
+      </div>
+
+      {/* Record, Connect and Events preview (admins only) */}
+      <div style={{ padding: '20px', background: 'var(--off-white)', border: '1px solid var(--border)', borderRadius: '8px', marginBottom: '20px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px' }}>
+          <div>
+            <h3 style={{ margin: '0 0 4px', fontSize: '15px', fontWeight: 600, color: 'var(--navy)' }}>Preview the Record, Connect and Events spaces</h3>
+            <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)', lineHeight: 1.5 }}>
+              When on, admins see Record, Connect and Events in the top bar and the phone tab bar, each with a
+              &ldquo;coming soon&rdquo; page. Members never see them, whether this is on or off.
+            </p>
+          </div>
+          <button
+            onClick={toggleSpacesPreview}
+            disabled={saving === SPACES_PREVIEW_KEY}
+            style={{
+              flexShrink: 0,
+              padding: '8px 20px',
+              borderRadius: '6px',
+              fontWeight: 600,
+              fontSize: '14px',
+              cursor: 'pointer',
+              border: spacesPreview ? '1px solid #166534' : '1px solid var(--border)',
+              background: spacesPreview ? '#f0fdf4' : '#fff',
+              color: spacesPreview ? '#166534' : 'var(--text-muted)',
+              transition: 'all 0.15s',
+            }}
+          >
+            {saving === SPACES_PREVIEW_KEY ? 'Saving…' : spacesPreview ? '✓ On' : 'Off'}
           </button>
         </div>
       </div>

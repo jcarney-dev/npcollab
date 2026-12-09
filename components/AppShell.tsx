@@ -4,6 +4,8 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import Sidebar from './Sidebar';
+import TopBar from './TopBar';
+import BottomTabBar from './BottomTabBar';
 import type { Sponsor, UserV2 } from '@/lib/schema';
 
 function getBreadcrumb(pathname: string): string {
@@ -190,6 +192,9 @@ function getBreadcrumb(pathname: string): string {
     '/support': 'Support NPCollab',
     '/contact': 'Get in Touch',
     '/analytics': 'Analytics',
+    '/record': 'Record',
+    '/connect': 'Connect',
+    '/events': 'Events',
   };
 
   // Try exact match first, then prefix match
@@ -213,9 +218,11 @@ interface AppShellProps {
   sessionUser?: UserV2 | null;
   lockedSettings?: Record<string, string>;
   userGrantedStreams?: string[];
+  /** Admin preview of Record, Connect and Events (decided on the server). */
+  showPreviewSpaces?: boolean;
 }
 
-export default function AppShell({ children, sidebarSponsor, adPreviewMode = false, sessionUser = null, lockedSettings = {}, userGrantedStreams = [] }: AppShellProps) {
+export default function AppShell({ children, sidebarSponsor, adPreviewMode = false, sessionUser = null, lockedSettings = {}, userGrantedStreams = [], showPreviewSpaces = false }: AppShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const pathname = usePathname();
   const breadcrumb = getBreadcrumb(pathname);
@@ -225,27 +232,22 @@ export default function AppShell({ children, sidebarSponsor, adPreviewMode = fal
       <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} sponsor={sidebarSponsor} adPreviewMode={adPreviewMode} sessionUser={sessionUser} lockedSettings={lockedSettings} userGrantedStreams={userGrantedStreams} />
 
       <div className="main-content">
-        <header className="topbar">
-          <div style={{display:'flex',alignItems:'center',gap:'14px'}}>
-            <button
-              className="hamburger"
-              onClick={() => setSidebarOpen(o => !o)}
-              aria-label="Open menu"
-            >
-              <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16"/>
-              </svg>
-            </button>
-            <div className="topbar-breadcrumb">
-              <Link href="/" style={{color:'var(--text-muted)',textDecoration:'none'}}>NPCollab</Link>
-              {breadcrumb && <span> → <span>{breadcrumb}</span></span>}
-            </div>
+        <TopBar
+          sessionUser={sessionUser}
+          showPreviewSpaces={showPreviewSpaces}
+          onMenu={() => setSidebarOpen(o => !o)}
+        />
+
+        <div className="topbar-sub">
+          <div className="topbar-breadcrumb">
+            <Link href="/" style={{color:'var(--text-muted)',textDecoration:'none'}}>NPCollab</Link>
+            {breadcrumb && <span> → <span>{breadcrumb}</span></span>}
           </div>
           <div className="topbar-actions">
             <span className="pill-badge">🇦🇺 AU Resources</span>
             <span className="pill-badge">AHPRA Aligned</span>
           </div>
-        </header>
+        </div>
 
         <main className="page-content">
           {children}
@@ -265,6 +267,12 @@ export default function AppShell({ children, sidebarSponsor, adPreviewMode = fal
           <div>⚠️ Educational purposes only. Always apply your own clinical judgement.</div>
         </footer>
       </div>
+
+      <BottomTabBar
+        showPreviewSpaces={showPreviewSpaces}
+        menuOpen={sidebarOpen}
+        onMenu={() => setSidebarOpen(o => !o)}
+      />
     </div>
   );
 }
