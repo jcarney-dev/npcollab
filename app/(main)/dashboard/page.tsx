@@ -166,7 +166,7 @@ export default async function DashboardPage() {
         <h1>Welcome back, {firstName}</h1>
         <p style={{ margin: 0 }}>
           {user.npEndorsement && (
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: 'rgba(255,255,255,0.7)' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: 'var(--text-muted)' }}>
               <span>{user.npEndorsement} NP</span>
               {user.state && (
                 <><span style={{ opacity: 0.4 }}>·</span><span>{user.state}</span></>
