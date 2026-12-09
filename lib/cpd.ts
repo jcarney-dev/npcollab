@@ -5,7 +5,7 @@
 // never a value from the request.
 //
 // Entry contents (titles, notes, providers) are never logged: use
-// logCpdError(), which keeps only the database error code and constraint name.
+// logCpdError(), which keeps only the database error code.
 
 import { and, asc, desc, eq, gte, lte, sql } from 'drizzle-orm';
 import { db } from './db';
@@ -27,16 +27,14 @@ import { RECORD_TIME_ZONE, registrationYearOf, registrationYearRange, todayIso }
 /**
  * Logs a failure without entry contents. Drizzle's query errors include the
  * query parameters in their message, so the original error is never passed
- * on; only its Postgres error code and constraint name are kept.
+ * on; only its Postgres error code (for example 23514) is kept.
  */
 export async function logCpdError(route: string, err: unknown): Promise<void> {
   const cause = (err as { cause?: unknown })?.cause ?? err;
   const code = (cause as { code?: unknown })?.code;
-  const constraint = (cause as { constraint?: unknown })?.constraint;
-  const parts = ['CPD operation failed'];
-  if (typeof code === 'string') parts.push(`code ${code}`);
-  if (typeof constraint === 'string') parts.push(`constraint ${constraint}`);
-  await logError(route, new Error(parts.join(', ')));
+  const safe = new Error(typeof code === 'string' ? `CPD operation failed, code ${code}` : 'CPD operation failed');
+  safe.stack = undefined;
+  await logError(route, safe);
 }
 
 // ── Validation ──────────────────────────────────────────────────────────────

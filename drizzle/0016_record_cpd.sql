@@ -42,31 +42,39 @@ ALTER TABLE "cpd_entries" ADD CONSTRAINT "cpd_entries_module_completion_id_modul
 -- 4. Per-member listing by date (overview, registration-year filter, exports)
 CREATE INDEX "cpd_entries_user_date_idx" ON "cpd_entries" USING btree ("user_id","activity_date");
 
--- 5. Backfill: one 'module' entry for every passed module completion.
+-- 5. Backfill: one 'module' entry per member per module, from the member's
+--    earliest passed completion of that module (DISTINCT ON ordered by
+--    completed_at). Later passes of the same module get no entry, the same
+--    rule the live quiz-pass code follows.
 --    - completed_at is a timestamp without time zone holding UTC (the database
 --      time zone is GMT), so it is converted to Australia/Sydney before taking
 --      the date. Otherwise a pass early on 1 June (Sydney) would land in the
 --      previous registration year.
---    - Rows that would break a constraint above are skipped rather than
---      failing the migration (hours outside 0–100, blank module name); the
+--    - Rows that would break a constraint above are left out before the
+--      earliest pass is chosen (hours outside 0–100, blank module name); the
 --      module name is cut to 200 characters.
 --    - ON CONFLICT makes a second run insert nothing.
 INSERT INTO "cpd_entries"
 	("user_id", "title", "activity_type", "activity_date", "hours", "provider", "source", "module_completion_id", "created_at", "updated_at")
 SELECT
-	mc."user_id",
-	left(mc."module_name", 200),
+	first_pass."user_id",
+	left(first_pass."module_name", 200),
 	'online_learning',
-	(mc."completed_at" AT TIME ZONE 'UTC' AT TIME ZONE 'Australia/Sydney')::date,
-	mc."cpd_hours",
+	(first_pass."completed_at" AT TIME ZONE 'UTC' AT TIME ZONE 'Australia/Sydney')::date,
+	first_pass."cpd_hours",
 	'NPCollab',
 	'module',
-	mc."id",
-	mc."completed_at",
-	mc."completed_at"
-FROM "module_completions" mc
-WHERE mc."passed" = true
-	AND mc."cpd_hours" > 0
-	AND mc."cpd_hours" <= 100
-	AND char_length(mc."module_name") > 0
+	first_pass."id",
+	first_pass."completed_at",
+	first_pass."completed_at"
+FROM (
+	SELECT DISTINCT ON (mc."user_id", mc."module_slug")
+		mc."id", mc."user_id", mc."module_name", mc."completed_at", mc."cpd_hours"
+	FROM "module_completions" mc
+	WHERE mc."passed" = true
+		AND mc."cpd_hours" > 0
+		AND mc."cpd_hours" <= 100
+		AND char_length(mc."module_name") > 0
+	ORDER BY mc."user_id", mc."module_slug", mc."completed_at" ASC, mc."id" ASC
+) AS first_pass
 ON CONFLICT ("module_completion_id") DO NOTHING;
