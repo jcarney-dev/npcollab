@@ -11,9 +11,12 @@
 --    the signed-in member. source = 'module' rows are written when a module
 --    quiz is passed and point at that completion (UNIQUE, so one entry per
 --    completion; NULLs are allowed for manual entries).
+--    Statements 1–4 are the output of `drizzle-kit generate` for the
+--    lib/schema.ts change (generated in a scratch copy and trimmed to this
+--    table), so the constraint names match what drizzle-kit expects.
 CREATE TABLE "cpd_entries" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-	"user_id" uuid NOT NULL REFERENCES "users_v2"("id"),
+	"user_id" uuid NOT NULL,
 	"title" text NOT NULL,
 	"activity_type" text NOT NULL,
 	"activity_date" date NOT NULL,
@@ -21,20 +24,25 @@ CREATE TABLE "cpd_entries" (
 	"provider" text,
 	"notes" text,
 	"source" text NOT NULL,
-	"module_completion_id" uuid UNIQUE REFERENCES "module_completions"("id"),
+	"module_completion_id" uuid,
 	"created_at" timestamp DEFAULT now() NOT NULL,
 	"updated_at" timestamp DEFAULT now() NOT NULL,
-	CONSTRAINT "cpd_entries_hours_range" CHECK ("hours" > 0 AND "hours" <= 100),
-	CONSTRAINT "cpd_entries_notes_length" CHECK ("notes" IS NULL OR char_length("notes") <= 1000),
-	CONSTRAINT "cpd_entries_title_length" CHECK (char_length("title") BETWEEN 1 AND 200),
-	CONSTRAINT "cpd_entries_provider_length" CHECK ("provider" IS NULL OR char_length("provider") <= 200),
-	CONSTRAINT "cpd_entries_source" CHECK ("source" IN ('manual', 'module'))
+	CONSTRAINT "cpd_entries_module_completion_id_unique" UNIQUE("module_completion_id"),
+	CONSTRAINT "cpd_entries_hours_range" CHECK ("cpd_entries"."hours" > 0 AND "cpd_entries"."hours" <= 100),
+	CONSTRAINT "cpd_entries_notes_length" CHECK ("cpd_entries"."notes" IS NULL OR char_length("cpd_entries"."notes") <= 1000),
+	CONSTRAINT "cpd_entries_title_length" CHECK (char_length("cpd_entries"."title") BETWEEN 1 AND 200),
+	CONSTRAINT "cpd_entries_provider_length" CHECK ("cpd_entries"."provider" IS NULL OR char_length("cpd_entries"."provider") <= 200),
+	CONSTRAINT "cpd_entries_source" CHECK ("cpd_entries"."source" IN ('manual', 'module'))
 );
 
--- 2. Per-member listing by date (overview, registration-year filter, exports)
-CREATE INDEX "cpd_entries_user_date_idx" ON "cpd_entries" USING btree ("user_id", "activity_date");
+-- 2–3. Foreign keys (no cascade, the same as module_completions.user_id)
+ALTER TABLE "cpd_entries" ADD CONSTRAINT "cpd_entries_user_id_users_v2_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users_v2"("id") ON DELETE no action ON UPDATE no action;
+ALTER TABLE "cpd_entries" ADD CONSTRAINT "cpd_entries_module_completion_id_module_completions_id_fk" FOREIGN KEY ("module_completion_id") REFERENCES "public"."module_completions"("id") ON DELETE no action ON UPDATE no action;
 
--- 3. Backfill: one 'module' entry for every passed module completion.
+-- 4. Per-member listing by date (overview, registration-year filter, exports)
+CREATE INDEX "cpd_entries_user_date_idx" ON "cpd_entries" USING btree ("user_id","activity_date");
+
+-- 5. Backfill: one 'module' entry for every passed module completion.
 --    - completed_at is a timestamp without time zone holding UTC (the database
 --      time zone is GMT), so it is converted to Australia/Sydney before taking
 --      the date. Otherwise a pass early on 1 June (Sydney) would land in the
