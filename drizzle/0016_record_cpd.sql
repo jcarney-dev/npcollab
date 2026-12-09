@@ -1,0 +1,64 @@
+-- Migration: 0016_record_cpd
+-- Record space, CPD only: a per-member CPD log.
+--
+-- Additive only. One new table, its index, and a one-off backfill from
+-- module_completions. Nothing existing is altered or dropped, so the code that
+-- is live now keeps working against this schema.
+--
+-- Applied by scripts/migrate.mjs (one transaction per file). No BEGIN/COMMIT here.
+
+-- 1. CPD entries. Rows are private to user_id; the app scopes every query to
+--    the signed-in member. source = 'module' rows are written when a module
+--    quiz is passed and point at that completion (UNIQUE, so one entry per
+--    completion; NULLs are allowed for manual entries).
+CREATE TABLE "cpd_entries" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"user_id" uuid NOT NULL REFERENCES "users_v2"("id"),
+	"title" text NOT NULL,
+	"activity_type" text NOT NULL,
+	"activity_date" date NOT NULL,
+	"hours" numeric(5, 2) NOT NULL,
+	"provider" text,
+	"notes" text,
+	"source" text NOT NULL,
+	"module_completion_id" uuid UNIQUE REFERENCES "module_completions"("id"),
+	"created_at" timestamp DEFAULT now() NOT NULL,
+	"updated_at" timestamp DEFAULT now() NOT NULL,
+	CONSTRAINT "cpd_entries_hours_range" CHECK ("hours" > 0 AND "hours" <= 100),
+	CONSTRAINT "cpd_entries_notes_length" CHECK ("notes" IS NULL OR char_length("notes") <= 1000),
+	CONSTRAINT "cpd_entries_title_length" CHECK (char_length("title") BETWEEN 1 AND 200),
+	CONSTRAINT "cpd_entries_provider_length" CHECK ("provider" IS NULL OR char_length("provider") <= 200),
+	CONSTRAINT "cpd_entries_source" CHECK ("source" IN ('manual', 'module'))
+);
+
+-- 2. Per-member listing by date (overview, registration-year filter, exports)
+CREATE INDEX "cpd_entries_user_date_idx" ON "cpd_entries" USING btree ("user_id", "activity_date");
+
+-- 3. Backfill: one 'module' entry for every passed module completion.
+--    - completed_at is a timestamp without time zone holding UTC (the database
+--      time zone is GMT), so it is converted to Australia/Sydney before taking
+--      the date. Otherwise a pass early on 1 June (Sydney) would land in the
+--      previous registration year.
+--    - Rows that would break a constraint above are skipped rather than
+--      failing the migration (hours outside 0–100, blank module name); the
+--      module name is cut to 200 characters.
+--    - ON CONFLICT makes a second run insert nothing.
+INSERT INTO "cpd_entries"
+	("user_id", "title", "activity_type", "activity_date", "hours", "provider", "source", "module_completion_id", "created_at", "updated_at")
+SELECT
+	mc."user_id",
+	left(mc."module_name", 200),
+	'online_learning',
+	(mc."completed_at" AT TIME ZONE 'UTC' AT TIME ZONE 'Australia/Sydney')::date,
+	mc."cpd_hours",
+	'NPCollab',
+	'module',
+	mc."id",
+	mc."completed_at",
+	mc."completed_at"
+FROM "module_completions" mc
+WHERE mc."passed" = true
+	AND mc."cpd_hours" > 0
+	AND mc."cpd_hours" <= 100
+	AND char_length(mc."module_name") > 0
+ON CONFLICT ("module_completion_id") DO NOTHING;
