@@ -20,7 +20,7 @@ export const dynamic = 'force-dynamic';
 const TOTAL_MODULES = 31;
 
 // All trackable clinical modules (lib/modules.ts) — slug matches module_completions.module_slug
-const ALL_MODULES = MODULES.map(m => ({ ...m, path: modulePath(m.slug) }));
+const ALL_MODULES = MODULES.map(m => ({ slug: m.slug, name: m.name, emoji: m.emoji, path: modulePath(m.slug) }));
 
 export default async function DashboardPage() {
   const cookieStore = await cookies();

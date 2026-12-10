@@ -13,8 +13,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Unauthorised' }, { status: 401 });
   }
 
-  // Parse body. Any module_name in the body is ignored: the name comes from
-  // lib/modules.ts, so no client-supplied text is stored.
+  // Parse body. Any module_name in the body is ignored: the stored name is
+  // recordName from lib/modules.ts, so no client-supplied text is written.
   let body: { module_slug?: unknown; quiz_score?: unknown };
   try {
     body = await req.json();
@@ -80,7 +80,7 @@ export async function POST(req: NextRequest) {
       const result = await recordModulePass({
         userId,
         moduleSlug: mod.slug,
-        moduleName: mod.name,
+        moduleName: mod.recordName,
         quizScore: quiz_score,
       });
       newCompletionId = result.completionId;
@@ -97,7 +97,7 @@ export async function POST(req: NextRequest) {
         .values({
           userId,
           moduleSlug: mod.slug,
-          moduleName: mod.name,
+          moduleName: mod.recordName,
           quizScore: quiz_score,
           passed,
           cpdHours: '1.00',
