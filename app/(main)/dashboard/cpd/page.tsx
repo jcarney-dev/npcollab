@@ -6,6 +6,7 @@ import { db } from '@/lib/db';
 import { usersV2, moduleCompletions } from '@/lib/schema';
 import { eq, and, desc } from 'drizzle-orm';
 import { canSeePreviewSpaces } from '@/lib/spaces-server';
+import { MODULES } from '@/lib/modules';
 
 export const metadata = {
   title: 'CPD Record | NPCollab',
@@ -13,7 +14,7 @@ export const metadata = {
 
 export const dynamic = 'force-dynamic';
 
-const TOTAL_MODULES = 21;
+const TOTAL_MODULES = MODULES.length;
 
 export default async function CpdRecordPage({
   searchParams,
@@ -103,7 +104,7 @@ export default async function CpdRecordPage({
       <div className="page-header">
         <div className="label">Dashboard</div>
         <h1>CPD Record</h1>
-        <p style={{ margin: 0, fontSize: '13px', color: 'rgba(255,255,255,0.6)' }}>
+        <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)' }}>
           {user.name} · NPCollab module completions
         </p>
       </div>
