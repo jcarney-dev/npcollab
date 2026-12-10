@@ -1,12 +1,22 @@
-import { ANNUAL_CPD_HOURS_TARGET, TARGET_NOT_VERIFIED, verifiedValue } from '@/lib/record-rules';
-import { formatHours } from '@/lib/cpd-shared';
+import {
+  GENERAL_CPD_HOURS,
+  NP_ADDITIONAL_CPD_HOURS,
+  TARGET_NOT_VERIFIED,
+  annualCpdHoursTarget,
+  isEndorsedNp,
+  verifiedValue,
+} from '@/lib/record-rules';
+import { formatHours, formatIsoDate } from '@/lib/cpd-shared';
+
+const linkProps = { target: '_blank', rel: 'noopener noreferrer', className: 'record-link' } as const;
 
 /**
- * Hours against the annual CPD target. While the target is unverified (see
- * lib/record-rules.ts) it shows a note instead of a bar, and no figure.
+ * Hours against the annual CPD target, with a note on where the target comes
+ * from. While a figure it needs is unverified (see lib/record-rules.ts) it
+ * shows "Target not yet verified" instead of a bar, and no figure.
  */
 export default function CpdTargetProgress({ totalHours }: { totalHours: string }) {
-  const target = verifiedValue(ANNUAL_CPD_HOURS_TARGET);
+  const target = annualCpdHoursTarget(isEndorsedNp());
 
   if (target === null || target <= 0) {
     return <p className="record-unverified">{TARGET_NOT_VERIFIED}</p>;
@@ -14,6 +24,9 @@ export default function CpdTargetProgress({ totalHours }: { totalHours: string }
 
   const total = Number(totalHours);
   const pct = Math.max(0, Math.min(100, Math.round((total / target) * 100)));
+  const general = verifiedValue(GENERAL_CPD_HOURS);
+  const npAdditional = verifiedValue(NP_ADDITIONAL_CPD_HOURS);
+
   return (
     <div className="record-progress-wrap">
       <div
@@ -28,12 +41,29 @@ export default function CpdTargetProgress({ totalHours }: { totalHours: string }
       </div>
       <p className="record-note">
         {formatHours(total)} of {formatHours(target)} hours
-        {ANNUAL_CPD_HOURS_TARGET.sourceUrl && (
-          <>
-            {' · '}
-            <a href={ANNUAL_CPD_HOURS_TARGET.sourceUrl} target="_blank" rel="noopener noreferrer">Source</a>
-          </>
+      </p>
+      <p className="record-note record-target-note">
+        Target from{' '}
+        {GENERAL_CPD_HOURS.sourceUrl ? (
+          <a href={GENERAL_CPD_HOURS.sourceUrl} {...linkProps}>NMBA CPD standard</a>
+        ) : (
+          'NMBA CPD standard'
         )}
+        , verified {formatIsoDate(GENERAL_CPD_HOURS.verifiedOn ?? '')}.{' '}
+        {npAdditional !== null ? (
+          <>
+            {NP_ADDITIONAL_CPD_HOURS.sourceUrl ? (
+              <a href={NP_ADDITIONAL_CPD_HOURS.sourceUrl} {...linkProps}>Endorsed NPs</a>
+            ) : (
+              'Endorsed NPs'
+            )}
+            : {formatHours(general ?? 0)} hours plus {formatHours(npAdditional)} additional hours relating to
+            prescribing and administering medicines, diagnostic investigations, consultation and referral.{' '}
+          </>
+        ) : (
+          <>Endorsed NPs: additional hours. {TARGET_NOT_VERIFIED}.{' '}</>
+        )}
+        Part-year registrations are pro rata. Check the NMBA website for the current requirement.
       </p>
     </div>
   );

@@ -16,12 +16,48 @@ export interface RegulatoryFigure {
   verifiedOn: string | null;
 }
 
-/** Minimum CPD hours per registration year for a nurse practitioner. */
-export const ANNUAL_CPD_HOURS_TARGET: RegulatoryFigure = {
-  value: null,
-  sourceUrl: null,
-  verifiedOn: null,
+/** CPD hours per registration year required of every nurse and midwife. */
+export const GENERAL_CPD_HOURS: RegulatoryFigure = {
+  value: 20,
+  sourceUrl: 'https://www.nursingmidwiferyboard.gov.au/Registration-Standards/Understanding-CPD-for-nurses-and-midwives',
+  verifiedOn: '2026-12-11',
 };
+
+/**
+ * Additional CPD hours per registration year for an endorsed nurse
+ * practitioner, on top of GENERAL_CPD_HOURS.
+ */
+export const NP_ADDITIONAL_CPD_HOURS: RegulatoryFigure = {
+  value: 10,
+  sourceUrl: 'https://www.nursingmidwiferyboard.gov.au/Codes-Guidelines-Statements/Codes-Guidelines/Safety-and-quality-guidelines-for-nurse-practitioners',
+  verifiedOn: '2026-12-11',
+};
+
+/**
+ * Whether a member's record says they are an endorsed nurse practitioner.
+ *
+ * users_v2.np_endorsement can't say this. It holds a clinical area chosen from
+ * a list (Primary Care, Mental Health, ... Other) that every applicant must
+ * fill in, including transitional NPs, NP students and RNs working towards
+ * endorsement. So nobody is treated as endorsed and everyone gets the general
+ * target. When the record holds a real endorsement status, read it here.
+ */
+export function isEndorsedNp(): boolean {
+  return false;
+}
+
+/**
+ * Annual CPD hours target: GENERAL_CPD_HOURS, plus NP_ADDITIONAL_CPD_HOURS
+ * for an endorsed NP. Null if any figure it needs is unverified, in which case
+ * the UI shows TARGET_NOT_VERIFIED.
+ */
+export function annualCpdHoursTarget(endorsedNp: boolean): number | null {
+  const general = verifiedValue(GENERAL_CPD_HOURS);
+  if (general === null) return null;
+  if (!endorsedNp) return general;
+  const additional = verifiedValue(NP_ADDITIONAL_CPD_HOURS);
+  return additional === null ? null : general + additional;
+}
 
 /** A figure counts only when it has a value and a verification date. */
 export function verifiedValue(figure: RegulatoryFigure): number | null {

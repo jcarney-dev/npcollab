@@ -2078,6 +2078,7 @@ a:hover { color: var(--gold-light); }
 .record-stat-unit { font-size: 0.95rem; color: var(--text-muted); }
 .record-note { font-size: 0.85rem; color: var(--text-muted); margin: 0; line-height: 1.5; }
 .record-link { color: var(--record-deep); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.record-target-note { margin-top: 6px; font-size: 0.8rem; }
 .record-unverified {
   display: inline-block;
   margin: 0 0 8px;
