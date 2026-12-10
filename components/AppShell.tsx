@@ -193,12 +193,16 @@ function getBreadcrumb(pathname: string): string {
     '/contact': 'Get in Touch',
     '/analytics': 'Analytics',
     '/record': 'Record',
+    '/record/cpd': 'Record — CPD',
+    '/record/cpd/new': 'Record — Add CPD entry',
     '/connect': 'Connect',
     '/events': 'Events',
   };
 
   // Try exact match first, then prefix match
   if (map[pathname]) return map[pathname];
+
+  if (/^\/record\/cpd\/[^/]+\/edit$/.test(pathname)) return 'Record — Edit CPD entry';
 
   // For coming-soon module pages
   const moduleMatch = pathname.match(/^\/modules\/([^/]+)/);

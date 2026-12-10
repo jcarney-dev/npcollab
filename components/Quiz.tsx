@@ -31,7 +31,8 @@ interface QuizState {
   done: boolean;
 }
 
-type SubmitState = 'idle' | 'submitting' | 'done' | 'error';
+// auth-error: not signed in (401). error: anything else, which the member can retry.
+type SubmitState = 'idle' | 'submitting' | 'done' | 'error' | 'auth-error';
 
 // ── Fisher-Yates in-place shuffle ────────────────────────────────────────────
 function shuffle<T>(arr: T[]): T[] {
@@ -113,7 +114,7 @@ export default function Quiz({ moduleId, moduleName, questions }: QuizProps) {
         setCompletionId(data.completionId ?? null);
         setSubmitState('done');
       } else {
-        setSubmitState('error');
+        setSubmitState(res.status === 401 ? 'auth-error' : 'error');
       }
     } catch {
       setSubmitState('error');
@@ -236,11 +237,24 @@ export default function Quiz({ moduleId, moduleName, questions }: QuizProps) {
                   Saving your CPD record…
                 </div>
               )}
-              {submitState === 'error' && (
-                <div style={{ fontSize: '13px', color: 'var(--error)', marginBottom: '12px' }}>
+              {submitState === 'auth-error' && (
+                <div role="alert" style={{ fontSize: '13px', color: 'var(--error)', marginBottom: '12px' }}>
                   CPD record could not be saved — please{' '}
                   <a href="/login" style={{ color: 'var(--error)', fontWeight: 600 }}>log in</a>{' '}
                   and retry.
+                </div>
+              )}
+              {submitState === 'error' && (
+                <div role="alert" style={{ fontSize: '13px', color: 'var(--error)', marginBottom: '12px' }}>
+                  Your pass and CPD record couldn&rsquo;t be saved, so nothing has been recorded yet.{' '}
+                  <button
+                    type="button"
+                    onClick={() => submitCompletion(pct)}
+                    style={{ background: 'none', border: 'none', padding: 0, color: 'var(--error)', fontWeight: 700, textDecoration: 'underline', cursor: 'pointer', font: 'inherit' }}
+                  >
+                    Try saving again
+                  </button>
+                  {' '}— you won&rsquo;t need to redo the quiz.
                 </div>
               )}
             </div>

@@ -5,6 +5,8 @@ import { verifySessionToken, SESSION_COOKIE_NAME } from '@/lib/session';
 import { db } from '@/lib/db';
 import { usersV2, moduleCompletions } from '@/lib/schema';
 import { eq, and, desc } from 'drizzle-orm';
+import { canSeePreviewSpaces } from '@/lib/spaces-server';
+import { MODULES } from '@/lib/modules';
 
 export const metadata = {
   title: 'CPD Record | NPCollab',
@@ -12,7 +14,7 @@ export const metadata = {
 
 export const dynamic = 'force-dynamic';
 
-const TOTAL_MODULES = 21;
+const TOTAL_MODULES = MODULES.length;
 
 export default async function CpdRecordPage({
   searchParams,
@@ -36,6 +38,8 @@ export default async function CpdRecordPage({
   if (!user || !user.active || !user.approved) redirect('/login');
 
   const params = await searchParams;
+  // Record is an admin preview for now: only link to it for people who can open it
+  const showRecordLink = await canSeePreviewSpaces();
   const fromDate = params.from ? new Date(params.from) : null;
   const toDate = params.to ? new Date(params.to + 'T23:59:59') : null;
 
@@ -100,7 +104,7 @@ export default async function CpdRecordPage({
       <div className="page-header">
         <div className="label">Dashboard</div>
         <h1>CPD Record</h1>
-        <p style={{ margin: 0, fontSize: '13px', color: 'rgba(255,255,255,0.6)' }}>
+        <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)' }}>
           {user.name} · NPCollab module completions
         </p>
       </div>
@@ -112,6 +116,11 @@ export default async function CpdRecordPage({
           <Link href="/dashboard" style={{ fontSize: '13px', color: 'var(--text-muted)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
             ← Back to Dashboard
           </Link>
+          {showRecordLink && (
+            <Link href="/record/cpd" style={{ fontSize: '13px', color: 'var(--record-deep)', fontWeight: 600, textDecoration: 'none', marginLeft: '16px' }}>
+              Open your full CPD log in Record →
+            </Link>
+          )}
         </div>
 
         {/* Summary row */}

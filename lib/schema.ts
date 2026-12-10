@@ -10,7 +10,10 @@ import {
   serial,
   jsonb,
   index,
+  check,
+  date,
 } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 
 // access_requests
 export const accessRequests = pgTable('access_requests', {
@@ -221,6 +224,32 @@ export const moduleCompletions = pgTable('module_completions', {
   certificateUrl:       text('certificate_url'),
 });
 
+// cpd_entries (Record space). One row per CPD activity, private to user_id.
+// source 'module' rows are written when a module quiz is passed and link to
+// that completion (unique, so one entry per completion); 'manual' rows are
+// entered by the member. activity_date is a plain date (Australia/Sydney day).
+export const cpdEntries = pgTable('cpd_entries', {
+  id:                 uuid('id').primaryKey().defaultRandom(),
+  userId:             uuid('user_id').notNull().references(() => usersV2.id),
+  title:              text('title').notNull(),
+  activityType:       text('activity_type').notNull(),
+  activityDate:       date('activity_date', { mode: 'string' }).notNull(),
+  hours:              numeric('hours', { precision: 5, scale: 2 }).notNull(),
+  provider:           text('provider'),
+  notes:              text('notes'),
+  source:             text('source').notNull(),
+  moduleCompletionId: uuid('module_completion_id').unique().references(() => moduleCompletions.id),
+  createdAt:          timestamp('created_at').notNull().defaultNow(),
+  updatedAt:          timestamp('updated_at').notNull().defaultNow(),
+}, (t) => [
+  index('cpd_entries_user_date_idx').on(t.userId, t.activityDate),
+  check('cpd_entries_hours_range', sql`${t.hours} > 0 AND ${t.hours} <= 100`),
+  check('cpd_entries_notes_length', sql`${t.notes} IS NULL OR char_length(${t.notes}) <= 1000`),
+  check('cpd_entries_title_length', sql`char_length(${t.title}) BETWEEN 1 AND 200`),
+  check('cpd_entries_provider_length', sql`${t.provider} IS NULL OR char_length(${t.provider}) <= 200`),
+  check('cpd_entries_source', sql`${t.source} IN ('manual', 'module')`),
+]);
+
 // mentors
 export const mentors = pgTable('mentors', {
   id:            serial('id').primaryKey(),
@@ -365,6 +394,8 @@ export type ModuleContributor    = typeof moduleContributors.$inferSelect;
 export type NewModuleContributor = typeof moduleContributors.$inferInsert;
 export type ModuleCompletion     = typeof moduleCompletions.$inferSelect;
 export type NewModuleCompletion  = typeof moduleCompletions.$inferInsert;
+export type CpdEntry             = typeof cpdEntries.$inferSelect;
+export type NewCpdEntry          = typeof cpdEntries.$inferInsert;
 export type Mentor               = typeof mentors.$inferSelect;
 export type NewMentor            = typeof mentors.$inferInsert;
 export type MentoringRequest     = typeof mentoringRequests.$inferSelect;
