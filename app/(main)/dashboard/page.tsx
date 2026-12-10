@@ -6,6 +6,7 @@ import { db } from '@/lib/db';
 import { usersV2, moduleCompletions, procedureLogs } from '@/lib/schema';
 import { eq, and, desc } from 'drizzle-orm';
 import PortfolioEntryRow from '@/components/PortfolioEntryRow';
+import { MODULES, modulePath } from '@/lib/modules';
 import type { PortfolioEntry, ProcedureLog } from '@/lib/schema';
 import { portfolioEntries } from '@/lib/schema';
 
@@ -18,42 +19,8 @@ export const dynamic = 'force-dynamic';
 // 22 non-MSK modules + 9 MSK sub-modules = 31 total trackable modules
 const TOTAL_MODULES = 31;
 
-// All trackable clinical modules — slug matches module_completions.module_slug
-const ALL_MODULES = [
-  { slug: 'aged-care',                   name: 'Aged Care',              emoji: '🏥', path: '/modules/aged-care' },
-  { slug: 'cardiac',                     name: 'Cardiac',                emoji: '❤️', path: '/modules/cardiac' },
-  { slug: 'cardiovascular',              name: 'Cardiovascular',         emoji: '🩺', path: '/modules/cardiovascular' },
-  { slug: 'drugs-alcohol',               name: 'Drugs & Alcohol',        emoji: '💊', path: '/modules/drugs-alcohol' },
-  { slug: 'endocrine',                   name: 'Endocrine',              emoji: '🔬', path: '/modules/endocrine' },
-  { slug: 'ent',                         name: 'ENT',                    emoji: '👂', path: '/modules/ent' },
-  { slug: 'eyes',                        name: 'Ophthalmology',          emoji: '👁️', path: '/modules/eyes' },
-  { slug: 'general-medical',             name: 'General Medical',        emoji: '🩻', path: '/modules/general-medical' },
-  { slug: 'gi-hepatobiliary',            name: 'GI & Hepatobiliary',     emoji: '🫁', path: '/modules/gi-hepatobiliary' },
-  { slug: 'gu-nephrology',               name: 'GU & Nephrology',        emoji: '🫘', path: '/modules/gu-nephrology' },
-  { slug: 'integumentary',               name: 'Integumentary',          emoji: '🩹', path: '/modules/integumentary' },
-  { slug: 'maxillofacial-dental',        name: 'Maxillofacial & Dental', emoji: '🦷', path: '/modules/maxillofacial-dental' },
-  { slug: "mens-health",                 name: "Men's Health",           emoji: '🧔', path: '/modules/mens-health' },
-  { slug: 'mental-health',               name: 'Mental Health',          emoji: '🧠', path: '/modules/mental-health' },
-  // MSK sub-modules (all live)
-  { slug: 'musculoskeletal/shoulder',    name: 'MSK — Shoulder',         emoji: '🦴', path: '/modules/musculoskeletal/shoulder' },
-  { slug: 'musculoskeletal/back',        name: 'MSK — Back',             emoji: '🦴', path: '/modules/musculoskeletal/back' },
-  { slug: 'musculoskeletal/neck',        name: 'MSK — Neck',             emoji: '🦴', path: '/modules/musculoskeletal/neck' },
-  { slug: 'musculoskeletal/knee',        name: 'MSK — Knee',             emoji: '🦴', path: '/modules/musculoskeletal/knee' },
-  { slug: 'musculoskeletal/hip-pelvis',  name: 'MSK — Hip & Pelvis',     emoji: '🦴', path: '/modules/musculoskeletal/hip-pelvis' },
-  { slug: 'musculoskeletal/elbow',       name: 'MSK — Elbow',            emoji: '🦴', path: '/modules/musculoskeletal/elbow' },
-  { slug: 'musculoskeletal/wrist',       name: 'MSK — Wrist',            emoji: '🦴', path: '/modules/musculoskeletal/wrist' },
-  { slug: 'musculoskeletal/foot-ankle',  name: 'MSK — Foot & Ankle',     emoji: '🦴', path: '/modules/musculoskeletal/foot-ankle' },
-  { slug: 'musculoskeletal/chest',       name: 'MSK — Chest Wall',       emoji: '🦴', path: '/modules/musculoskeletal/chest' },
-  // Remaining modules
-  { slug: 'neurology',                   name: 'Neurology',              emoji: '🧬', path: '/modules/neurology' },
-  { slug: 'onco-haematology',            name: 'Oncology & Haem',        emoji: '🔴', path: '/modules/onco-haematology' },
-  { slug: 'paediatrics',                 name: 'Paediatrics',            emoji: '👶', path: '/modules/paediatrics' },
-  { slug: 'palliative-care',             name: 'Palliative Care',        emoji: '🕊️', path: '/modules/palliative-care' },
-  { slug: 'respiratory',                 name: 'Respiratory',            emoji: '🫀', path: '/modules/respiratory' },
-  { slug: 'surgical',                    name: 'Surgical',               emoji: '🔪', path: '/modules/surgical' },
-  { slug: 'toxicology',                  name: 'Toxicology',             emoji: '☠️', path: '/modules/toxicology' },
-  { slug: "womens-health",               name: "Women's Health",         emoji: '🌸', path: '/modules/womens-health' },
-] as const;
+// All trackable clinical modules (lib/modules.ts) — slug matches module_completions.module_slug
+const ALL_MODULES = MODULES.map(m => ({ ...m, path: modulePath(m.slug) }));
 
 export default async function DashboardPage() {
   const cookieStore = await cookies();

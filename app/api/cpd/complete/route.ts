@@ -4,19 +4,7 @@ import { moduleCompletions } from '@/lib/schema';
 import { getSession } from '@/lib/session';
 import { and, eq, desc } from 'drizzle-orm';
 import { logCpdError, recordModulePass } from '@/lib/cpd';
-
-// Module slugs a quiz can submit. Keep in step with ALL_MODULES in
-// app/(main)/dashboard/page.tsx and the moduleId each quiz page passes.
-const KNOWN_MODULE_SLUGS: ReadonlySet<string> = new Set([
-  'aged-care', 'cardiac', 'cardiovascular', 'drugs-alcohol', 'endocrine', 'ent', 'eyes',
-  'general-medical', 'gi-hepatobiliary', 'gu-nephrology', 'integumentary',
-  'maxillofacial-dental', 'mens-health', 'mental-health',
-  'musculoskeletal/back', 'musculoskeletal/chest', 'musculoskeletal/elbow',
-  'musculoskeletal/foot-ankle', 'musculoskeletal/hip-pelvis', 'musculoskeletal/knee',
-  'musculoskeletal/neck', 'musculoskeletal/shoulder', 'musculoskeletal/wrist',
-  'neurology', 'onco-haematology', 'paediatrics', 'palliative-care', 'respiratory',
-  'surgical', 'toxicology', 'womens-health',
-]);
+import { moduleBySlug } from '@/lib/modules';
 
 export async function POST(req: NextRequest) {
   // Validate session
@@ -25,19 +13,20 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Unauthorised' }, { status: 401 });
   }
 
-  // Parse body
-  let body: { module_slug?: string; module_name?: string; quiz_score?: number };
+  // Parse body. Any module_name in the body is ignored: the name comes from
+  // lib/modules.ts, so no client-supplied text is stored.
+  let body: { module_slug?: unknown; quiz_score?: unknown };
   try {
     body = await req.json();
   } catch {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
   }
 
-  const { module_slug, module_name, quiz_score } = body;
+  const { module_slug, quiz_score } = body;
 
-  if (!module_slug || !module_name || typeof quiz_score !== 'number') {
+  if (!module_slug || typeof quiz_score !== 'number') {
     return NextResponse.json(
-      { error: 'Missing required fields: module_slug, module_name, quiz_score' },
+      { error: 'Missing required fields: module_slug, quiz_score' },
       { status: 400 }
     );
   }
@@ -48,7 +37,8 @@ export async function POST(req: NextRequest) {
 
   // Checked before any database call, so a malformed or unknown slug can't
   // reach the queries below.
-  if (typeof module_slug !== 'string' || !KNOWN_MODULE_SLUGS.has(module_slug)) {
+  const mod = moduleBySlug(module_slug);
+  if (!mod) {
     return NextResponse.json({ error: 'Unknown module' }, { status: 400 });
   }
 
@@ -65,7 +55,7 @@ export async function POST(req: NextRequest) {
       .where(
         and(
           eq(moduleCompletions.userId, userId),
-          eq(moduleCompletions.moduleSlug, module_slug),
+          eq(moduleCompletions.moduleSlug, mod.slug),
           eq(moduleCompletions.passed, true)
         )
       )
@@ -89,8 +79,8 @@ export async function POST(req: NextRequest) {
     try {
       const result = await recordModulePass({
         userId,
-        moduleSlug: module_slug,
-        moduleName: module_name,
+        moduleSlug: mod.slug,
+        moduleName: mod.name,
         quizScore: quiz_score,
       });
       newCompletionId = result.completionId;
@@ -100,18 +90,24 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Could not record completion' }, { status: 500 });
     }
   } else if (!passed) {
-    const inserted = await db
-      .insert(moduleCompletions)
-      .values({
-        userId,
-        moduleSlug: module_slug,
-        moduleName: module_name,
-        quizScore: quiz_score,
-        passed,
-        cpdHours: '1.00',
-      })
-      .returning({ id: moduleCompletions.id });
-    newCompletionId = inserted[0]?.id ?? null;
+    // Failed attempt: recorded as before, with no CPD entry.
+    try {
+      const inserted = await db
+        .insert(moduleCompletions)
+        .values({
+          userId,
+          moduleSlug: mod.slug,
+          moduleName: mod.name,
+          quizScore: quiz_score,
+          passed,
+          cpdHours: '1.00',
+        })
+        .returning({ id: moduleCompletions.id });
+      newCompletionId = inserted[0]?.id ?? null;
+    } catch (err) {
+      await logCpdError('[cpd/complete]', err);
+      return NextResponse.json({ error: 'Could not record your attempt' }, { status: 500 });
+    }
   }
 
   // completionId for certificate: use new record if first pass, else existing pass record
