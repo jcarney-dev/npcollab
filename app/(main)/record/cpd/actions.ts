@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { previewSpacesUser } from '@/lib/spaces-server';
+import { memberNpStatus, previewSpacesUser } from '@/lib/spaces-server';
 import {
   createManualEntry,
   deleteEntry,
@@ -11,7 +11,7 @@ import {
   validateCpdForm,
 } from '@/lib/cpd';
 import type { CpdFormState } from '@/lib/cpd-shared';
-import { parseRegistrationYear, registrationYearOf } from '@/lib/record-rules';
+import { isEndorsedNp, parseRegistrationYear, registrationYearOf } from '@/lib/record-rules';
 
 // Each action checks access itself: Record is admin preview only, and the
 // user id always comes from the session, never from the form.
@@ -28,7 +28,9 @@ export async function createCpdEntry(prev: CpdFormState, formData: FormData): Pr
   }
 
   try {
-    await createManualEntry(user.id, result.input);
+    // The NP-specific box is only shown to, and only read for, endorsed NPs.
+    const endorsed = isEndorsedNp(await memberNpStatus(user.id));
+    await createManualEntry(user.id, result.input, endorsed && result.input.npSpecific);
   } catch (err) {
     await logCpdError('[record/cpd/create]', err);
     return { values: result.values, errors: {}, message: 'The entry couldn’t be saved. Please try again.', attempt: prev.attempt + 1 };
@@ -49,7 +51,8 @@ export async function updateCpdEntry(id: string, prev: CpdFormState, formData: F
 
   let updated = false;
   try {
-    updated = await updateManualEntry(user.id, id, result.input);
+    const endorsed = isEndorsedNp(await memberNpStatus(user.id));
+    updated = await updateManualEntry(user.id, id, result.input, endorsed ? result.input.npSpecific : undefined);
   } catch (err) {
     await logCpdError('[record/cpd/update]', err);
     return { values: result.values, errors: {}, message: 'The entry couldn’t be saved. Please try again.', attempt: prev.attempt + 1 };

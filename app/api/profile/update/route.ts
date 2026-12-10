@@ -3,6 +3,7 @@ import { verifySessionToken, SESSION_COOKIE_NAME } from '@/lib/session';
 import { db } from '@/lib/db';
 import { usersV2 } from '@/lib/schema';
 import { eq } from 'drizzle-orm';
+import { isNpStatus, type NpStatus } from '@/lib/np-status';
 
 export async function PATCH(req: NextRequest) {
   const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
@@ -31,6 +32,16 @@ export async function PATCH(req: NextRequest) {
 
   const { name, state, npEndorsement, employer, specialtyArea, currentRole, bio } = body;
 
+  // Registration status (self-declared). Only changed when the request sends
+  // it: a missing key leaves it as it is; '' or null clears it.
+  let npStatus: NpStatus | null | undefined;
+  if (body && typeof body === 'object' && 'npStatus' in body) {
+    const raw = body.npStatus;
+    if (raw === null || raw === '') npStatus = null;
+    else if (isNpStatus(raw)) npStatus = raw;
+    else return NextResponse.json({ error: 'Please choose a registration status from the list.' }, { status: 400 });
+  }
+
   // Validate required fields
   if (!name?.trim() || name.trim().length < 2) {
     return NextResponse.json({ error: 'Full name is required.' }, { status: 400 });
@@ -52,6 +63,7 @@ export async function PATCH(req: NextRequest) {
       specialtyArea:   specialtyArea?.trim() || null,
       currentRole:     currentRole?.trim() || null,
       bio:             bio?.trim() || null,
+      ...(npStatus === undefined ? {} : { npStatus }),
       profileComplete: true,
     })
     .where(eq(usersV2.id, session.userId))
@@ -70,6 +82,7 @@ export async function PATCH(req: NextRequest) {
       currentRole:     updated.currentRole,
       bio:             updated.bio,
       profileComplete: updated.profileComplete,
+      npStatus:        updated.npStatus,
     },
   });
 }

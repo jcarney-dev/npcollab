@@ -4,6 +4,7 @@ import { db } from './db';
 import { getSession } from './session';
 import { siteSettings, usersV2 } from './schema';
 import { SPACES_PREVIEW_KEY } from './spaces';
+import { toNpStatus, type NpStatus } from './np-status';
 
 export interface PreviewSpacesUser {
   id: string;
@@ -53,3 +54,17 @@ export const previewSpacesUser = cache(async (): Promise<PreviewSpacesUser | nul
 export async function canSeePreviewSpaces(): Promise<boolean> {
   return (await previewSpacesUser()) !== null;
 }
+
+/**
+ * The member's self-declared registration status (users_v2.np_status), or
+ * null when it isn't set. Cached per request. Throws on a database error so
+ * the caller can log it and say the record couldn't be loaded.
+ */
+export const memberNpStatus = cache(async (userId: string): Promise<NpStatus | null> => {
+  const [row] = await db
+    .select({ npStatus: usersV2.npStatus })
+    .from(usersV2)
+    .where(eq(usersV2.id, userId))
+    .limit(1);
+  return toNpStatus(row?.npStatus);
+});

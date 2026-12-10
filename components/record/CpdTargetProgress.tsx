@@ -7,16 +7,26 @@ import {
   verifiedValue,
 } from '@/lib/record-rules';
 import { formatHours, formatIsoDate } from '@/lib/cpd-shared';
+import type { NpStatus } from '@/lib/np-status';
 
 const linkProps = { target: '_blank', rel: 'noopener noreferrer', className: 'record-link' } as const;
+
+interface CpdTargetProgressProps {
+  totalHours: string;
+  /** The member's self-declared status. Null keeps the general target. */
+  npStatus: NpStatus | null;
+  /** Hours flagged NP-specific this registration year (shown to endorsed NPs). */
+  npSpecificHours?: string;
+}
 
 /**
  * Hours against the annual CPD target, with a note on where the target comes
  * from. While a figure it needs is unverified (see lib/record-rules.ts) it
  * shows "Target not yet verified" instead of a bar, and no figure.
  */
-export default function CpdTargetProgress({ totalHours }: { totalHours: string }) {
-  const target = annualCpdHoursTarget(isEndorsedNp());
+export default function CpdTargetProgress({ totalHours, npStatus, npSpecificHours }: CpdTargetProgressProps) {
+  const endorsed = isEndorsedNp(npStatus);
+  const target = annualCpdHoursTarget(endorsed);
 
   if (target === null || target <= 0) {
     return <p className="record-unverified">{TARGET_NOT_VERIFIED}</p>;
@@ -42,6 +52,17 @@ export default function CpdTargetProgress({ totalHours }: { totalHours: string }
       <p className="record-note">
         {formatHours(total)} of {formatHours(target)} hours
       </p>
+      {endorsed && npSpecificHours !== undefined && (
+        <p className="record-note record-np-specific">
+          NP-specific hours recorded:{' '}
+          {npAdditional !== null ? (
+            <>{formatHours(npSpecificHours)} of {formatHours(npAdditional)}</>
+          ) : (
+            <>{formatHours(npSpecificHours)}. {TARGET_NOT_VERIFIED}</>
+          )}{' '}
+          <span className="record-self">(self-classified)</span>
+        </p>
+      )}
       <p className="record-note record-target-note">
         Target from{' '}
         {GENERAL_CPD_HOURS.sourceUrl ? (

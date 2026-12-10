@@ -7,6 +7,7 @@ import {
   HOURS_MAX,
   HOURS_MIN,
   NOTES_MAX,
+  NP_SPECIFIC_LABEL,
   PATIENT_INFO_NOTICE,
   PROVIDER_MAX,
   TITLE_MAX,
@@ -21,9 +22,18 @@ interface CpdEntryFormProps {
   maxDate: string;
   submitLabel: string;
   cancelHref: string;
+  /** Show the NP-specific checkbox (endorsed NPs only). */
+  showNpSpecific?: boolean;
 }
 
-export default function CpdEntryForm({ action, initialValues, maxDate, submitLabel, cancelHref }: CpdEntryFormProps) {
+export default function CpdEntryForm({
+  action,
+  initialValues,
+  maxDate,
+  submitLabel,
+  cancelHref,
+  showNpSpecific = false,
+}: CpdEntryFormProps) {
   const [state, formAction, pending] = useActionState(action, {
     values: initialValues,
     errors: {},
@@ -33,7 +43,7 @@ export default function CpdEntryForm({ action, initialValues, maxDate, submitLab
   const v = state.values;
   const e = state.errors;
 
-  const describedBy = (name: keyof CpdFormValues, hint?: string) =>
+  const describedBy = (name: Exclude<keyof CpdFormValues, 'npSpecific'>, hint?: string) =>
     [e[name] ? `${name}-error` : null, hint].filter(Boolean).join(' ') || undefined;
 
   return (
@@ -142,6 +152,20 @@ export default function CpdEntryForm({ action, initialValues, maxDate, submitLab
         <p className="record-field-notice" id="notes-notice">{PATIENT_INFO_NOTICE}</p>
         {e.notes && <p className="record-field-error" id="notes-error">{e.notes}</p>}
       </div>
+
+      {showNpSpecific && (
+        <div className="record-field record-check">
+          <input
+            id="npSpecific"
+            name="npSpecific"
+            type="checkbox"
+            defaultChecked={v.npSpecific}
+            aria-describedby="npSpecific-hint"
+          />
+          <label htmlFor="npSpecific">{NP_SPECIFIC_LABEL}</label>
+          <p className="record-field-hint" id="npSpecific-hint">Your own classification.</p>
+        </div>
+      )}
 
       <div className="record-form-actions">
         <button type="submit" className="btn-record" disabled={pending}>

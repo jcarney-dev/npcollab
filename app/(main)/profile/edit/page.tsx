@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { NP_STATUSES } from '@/lib/np-status';
 
 const STATES = ['NSW', 'VIC', 'QLD', 'WA', 'SA', 'TAS', 'ACT', 'NT'];
 
@@ -27,6 +28,7 @@ interface ProfileData {
   specialtyArea: string;
   currentRole: string;
   bio: string;
+  npStatus: string;
 }
 
 export default function ProfileEditPage() {
@@ -40,6 +42,7 @@ export default function ProfileEditPage() {
     specialtyArea: '',
     currentRole: '',
     bio: '',
+    npStatus: '',
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -63,6 +66,7 @@ export default function ProfileEditPage() {
           specialtyArea: data.specialtyArea || '',
           currentRole:   data.currentRole   || '',
           bio:           data.bio           || '',
+          npStatus:      data.npStatus      || '',
         });
       })
       .catch(() => setError('Failed to load profile. Please try again.'))
@@ -104,6 +108,7 @@ export default function ProfileEditPage() {
           specialtyArea: form.specialtyArea.trim() || null,
           currentRole:   form.currentRole.trim() || null,
           bio:           form.bio.trim() || null,
+          npStatus:      form.npStatus || null,
         }),
       });
       const json = await res.json();
@@ -265,6 +270,30 @@ export default function ProfileEditPage() {
                 <option value="">Select endorsement…</option>
                 {ENDORSEMENTS.map(e => <option key={e} value={e}>{e}</option>)}
               </select>
+            </div>
+
+            {/* Registration status (self-declared; used by Record) */}
+            <div>
+              <label style={ls} htmlFor="npStatus">
+                Your registration status{' '}
+                <span style={{ color: 'var(--text-muted)', fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>(optional)</span>
+              </label>
+              <select
+                id="npStatus"
+                style={fs}
+                value={form.npStatus}
+                onChange={e => set('npStatus', e.target.value)}
+                aria-describedby="npStatus-hint"
+                onFocus={e => { e.currentTarget.style.borderColor = 'var(--gold)'; }}
+                onBlur={e => { e.currentTarget.style.borderColor = 'var(--border)'; }}
+              >
+                <option value="">Select status…</option>
+                {NP_STATUSES.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
+              </select>
+              <p id="npStatus-hint" style={{ margin: '4px 0 0', fontSize: '11px', color: 'var(--text-muted)' }}>
+                Self-declared. NPCollab doesn’t check it against the national register. It is used to
+                set your CPD target.
+              </p>
             </div>
 
             {/* Employer + Specialty */}

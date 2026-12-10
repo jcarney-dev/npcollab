@@ -34,9 +34,14 @@ export interface CpdFormValues {
   hours: string;
   provider: string;
   notes: string;
+  /** Counts towards the additional NP hours (endorsed NPs only see this). */
+  npSpecific: boolean;
 }
 
-export type CpdFormErrors = Partial<Record<keyof CpdFormValues, string>>;
+export type CpdFormErrors = Partial<Record<Exclude<keyof CpdFormValues, 'npSpecific'>, string>>;
+
+export const NP_SPECIFIC_LABEL =
+  'Counts towards the 10 additional NP hours (prescribing and administering medicines, diagnostic investigations, consultation, referral)';
 
 export interface CpdFormState {
   values: CpdFormValues;
