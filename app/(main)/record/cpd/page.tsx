@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { previewSpacesUser } from '@/lib/spaces-server';
+import { memberNpStatus, previewSpacesUser } from '@/lib/spaces-server';
+import type { NpStatus } from '@/lib/np-status';
 import {
   listEntriesForYear,
   logCpdError,
+  npSpecificHoursForYear,
   registrationYearsWithEntries,
   totalHoursForYear,
   type CpdListEntry,
@@ -36,12 +38,16 @@ export default async function RecordCpdPage({
   let entries: CpdListEntry[] = [];
   let total = '0';
   let years: number[] = [currentRegistrationYear()];
+  let npStatus: NpStatus | null = null;
+  let npSpecific = '0';
   let loadFailed = false;
   try {
-    [entries, total, years] = await Promise.all([
+    [entries, total, years, npStatus, npSpecific] = await Promise.all([
       listEntriesForYear(user.id, year),
       totalHoursForYear(user.id, year),
       registrationYearsWithEntries(user.id),
+      memberNpStatus(user.id),
+      npSpecificHoursForYear(user.id, year),
     ]);
   } catch (err) {
     loadFailed = true;
@@ -103,7 +109,7 @@ export default async function RecordCpdPage({
             <span className="record-stat-unit">{Number(total) === 1 ? 'hour' : 'hours'}</span>
           </p>
         </div>
-        <CpdTargetProgress totalHours={total} />
+        <CpdTargetProgress totalHours={total} npStatus={npStatus} npSpecificHours={npSpecific} />
 
         {entries.length === 0 ? (
           <p className="record-empty">No entries in this registration year.</p>

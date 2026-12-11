@@ -31,6 +31,7 @@ export default function CpdEntryList({ entries, manageYear, showNotes = false }:
                   </>
                 )}
                 {fromModule && <span className="cpd-badge">NPCollab module</span>}
+                {entry.npSpecific && <span className="cpd-badge">NP-specific</span>}
               </div>
               {showNotes && entry.notes && <p className="cpd-item-notes">{entry.notes}</p>}
             </div>

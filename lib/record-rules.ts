@@ -7,6 +7,8 @@
 // Do not fill in a value from memory. Jason supplies each verified figure with
 // its source link and the date it was checked (YYYY-MM-DD).
 
+import type { NpStatus } from './np-status';
+
 export interface RegulatoryFigure {
   /** The figure itself, or null until it has been supplied. */
   value: number | null;
@@ -34,16 +36,16 @@ export const NP_ADDITIONAL_CPD_HOURS: RegulatoryFigure = {
 };
 
 /**
- * Whether a member's record says they are an endorsed nurse practitioner.
+ * Whether the member has declared themselves an endorsed nurse practitioner,
+ * from users_v2.np_status (self-declared on /profile/edit).
  *
- * users_v2.np_endorsement can't say this. It holds a clinical area chosen from
- * a list (Primary Care, Mental Health, ... Other) that every applicant must
- * fill in, including transitional NPs, NP students and RNs working towards
- * endorsement. So nobody is treated as endorsed and everyone gets the general
- * target. When the record holds a real endorsement status, read it here.
+ * users_v2.np_endorsement can't say this: it holds a clinical area that every
+ * applicant fills in, including transitional NPs, NP students and RNs working
+ * towards endorsement. A null status (not yet set) is not endorsed, so it
+ * keeps the general target.
  */
-export function isEndorsedNp(): boolean {
-  return false;
+export function isEndorsedNp(status: NpStatus | null): boolean {
+  return status === 'endorsed_np';
 }
 
 /**
@@ -65,6 +67,55 @@ export function verifiedValue(figure: RegulatoryFigure): number | null {
 }
 
 export const TARGET_NOT_VERIFIED = 'Target not yet verified';
+
+// ── Practice hours ──────────────────────────────────────────────────────────
+
+/** A practice-hours figure measured over a rolling window of whole years. */
+export interface WindowedFigure extends RegulatoryFigure {
+  /** Length of the window, in years, ending today. */
+  windowYears: number;
+}
+
+/**
+ * Recency of practice: hours of practice within the window. Not yet verified,
+ * so members see the hours they have recorded but no target.
+ */
+export const RECENCY_HOURS: WindowedFigure = {
+  value: 450,
+  windowYears: 5,
+  sourceUrl: 'https://www.nursingmidwiferyboard.gov.au/Registration-Standards/Recency-of-practice.aspx',
+  verifiedOn: null,
+};
+
+/**
+ * Advanced practice hours within the window, for applying for endorsement as
+ * a nurse practitioner.
+ */
+export const ENDORSEMENT_ADVANCED_HOURS: WindowedFigure = {
+  value: 5000,
+  windowYears: 6,
+  sourceUrl: 'https://www.nursingmidwiferyboard.gov.au/Codes-Guidelines-Statements/Codes-Guidelines/Guidelines-on-endorsement-as-a-nurse-practitioner',
+  verifiedOn: '2026-12-11',
+};
+
+const DAY_MS = 86_400_000;
+
+/**
+ * The rolling window of `years` years ending on `today` (inclusive dates,
+ * YYYY-MM-DD). It starts the day after the same date `years` years earlier,
+ * so it is exactly `years` years long: on 11 Dec 2026 a 5-year window is
+ * 12 Dec 2021 to 11 Dec 2026. When today is 29 February and that date doesn't
+ * exist in the earlier year, 28 February is used, so the window starts on
+ * 1 March.
+ */
+export function windowRange(years: number, today: string): { start: string; end: string } {
+  const [y, m, d] = today.split('-').map(Number);
+  const startYear = y - years;
+  const lastDay = new Date(Date.UTC(startYear, m, 0)).getUTCDate();
+  const anniversary = Date.UTC(startYear, m - 1, Math.min(d, lastDay));
+  const start = new Date(anniversary + DAY_MS).toISOString().slice(0, 10);
+  return { start, end: today };
+}
 
 // ── Registration year ────────────────────────────────────────────────────────
 // The registration year runs 1 June to 31 May. A year is named by the calendar

@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { previewSpacesUser } from '@/lib/spaces-server';
+import { memberNpStatus, previewSpacesUser } from '@/lib/spaces-server';
 import { getManualEntry, logCpdError, type CpdListEntry } from '@/lib/cpd';
-import { registrationYearOf, todayIso } from '@/lib/record-rules';
+import { isEndorsedNp, registrationYearOf, todayIso } from '@/lib/record-rules';
 import CpdEntryForm from '@/components/record/CpdEntryForm';
 import { updateCpdEntry } from '../../actions';
 
@@ -15,9 +15,13 @@ export default async function EditCpdEntryPage({ params }: { params: Promise<{ i
 
   const { id } = await params;
   let entry: CpdListEntry | null = null;
+  let endorsed = false;
   try {
     // Only this member's manual entries: module entries can't be edited.
-    entry = await getManualEntry(user.id, id);
+    [entry, endorsed] = await Promise.all([
+      getManualEntry(user.id, id),
+      memberNpStatus(user.id).then(isEndorsedNp),
+    ]);
   } catch (err) {
     await logCpdError('[record/cpd/edit]', err);
   }
@@ -39,10 +43,12 @@ export default async function EditCpdEntryPage({ params }: { params: Promise<{ i
             hours:        String(Number(entry.hours)),
             provider:     entry.provider ?? '',
             notes:        entry.notes ?? '',
+            npSpecific:   entry.npSpecific,
           }}
           maxDate={todayIso()}
           submitLabel="Save changes"
           cancelHref={`/record/cpd?year=${registrationYearOf(entry.activityDate)}`}
+          showNpSpecific={endorsed}
         />
       </section>
     </>

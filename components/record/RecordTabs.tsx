@@ -3,11 +3,12 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
-// Sub-navigation for the Record space. More tabs (practice hours, documents)
-// are added here as those parts of Record are built.
+// Sub-navigation for the Record space. More tabs (documents) are added here
+// as those parts of Record are built.
 const TABS = [
   { href: '/record',     label: 'Overview', match: (p: string) => p === '/record' },
   { href: '/record/cpd', label: 'CPD',      match: (p: string) => p === '/record/cpd' || p.startsWith('/record/cpd/') },
+  { href: '/record/practice', label: 'Practice', match: (p: string) => p === '/record/practice' || p.startsWith('/record/practice/') },
 ];
 
 export default function RecordTabs() {

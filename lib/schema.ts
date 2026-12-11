@@ -145,7 +145,13 @@ export const usersV2 = pgTable('users_v2', {
   createdAt:       timestamp('created_at').notNull().defaultNow(),
   lastLogin:       timestamp('last_login'),
   profileComplete: boolean('profile_complete').notNull().default(false),
-});
+  // Self-declared registration status (Record space), set on /profile/edit.
+  // Null until the member chooses one. Separate from np_endorsement, which is
+  // the clinical area. Values: see NP_STATUSES in lib/np-status.ts.
+  npStatus:        text('np_status'),
+}, (t) => [
+  check('users_v2_np_status_values', sql`${t.npStatus} IS NULL OR ${t.npStatus} IN ('endorsed_np', 'np_student_or_transitional', 'rn_working_towards', 'other')`),
+]);
 
 // magic_links
 // `token` held the plain link token in older rows. New rows leave it null and
@@ -238,6 +244,8 @@ export const cpdEntries = pgTable('cpd_entries', {
   provider:           text('provider'),
   notes:              text('notes'),
   source:             text('source').notNull(),
+  // The member's own flag: counts towards the additional NP hours.
+  npSpecific:         boolean('np_specific').notNull().default(false),
   moduleCompletionId: uuid('module_completion_id').unique().references(() => moduleCompletions.id),
   createdAt:          timestamp('created_at').notNull().defaultNow(),
   updatedAt:          timestamp('updated_at').notNull().defaultNow(),
@@ -248,6 +256,31 @@ export const cpdEntries = pgTable('cpd_entries', {
   check('cpd_entries_title_length', sql`char_length(${t.title}) BETWEEN 1 AND 200`),
   check('cpd_entries_provider_length', sql`${t.provider} IS NULL OR char_length(${t.provider}) <= 200`),
   check('cpd_entries_source', sql`${t.source} IN ('manual', 'module')`),
+]);
+
+// practice_entries (Record space). One row per period of practice, private to
+// user_id: workplace, role, the period (inclusive dates) and the total hours
+// worked in it. category 'general' or 'advanced'.
+export const practiceEntries = pgTable('practice_entries', {
+  id:          uuid('id').primaryKey().defaultRandom(),
+  userId:      uuid('user_id').notNull().references(() => usersV2.id),
+  workplace:   text('workplace').notNull(),
+  role:        text('role').notNull(),
+  periodStart: date('period_start', { mode: 'string' }).notNull(),
+  periodEnd:   date('period_end', { mode: 'string' }).notNull(),
+  hours:       numeric('hours', { precision: 7, scale: 1 }).notNull(),
+  category:    text('category').notNull(),
+  notes:       text('notes'),
+  createdAt:   timestamp('created_at').notNull().defaultNow(),
+  updatedAt:   timestamp('updated_at').notNull().defaultNow(),
+}, (t) => [
+  index('practice_entries_user_period_end_idx').on(t.userId, t.periodEnd),
+  check('practice_entries_workplace_length', sql`char_length(${t.workplace}) BETWEEN 1 AND 200`),
+  check('practice_entries_role_length', sql`char_length(${t.role}) BETWEEN 1 AND 200`),
+  check('practice_entries_period_order', sql`${t.periodEnd} >= ${t.periodStart}`),
+  check('practice_entries_hours_range', sql`${t.hours} > 0 AND ${t.hours} <= 10000`),
+  check('practice_entries_category', sql`${t.category} IN ('general', 'advanced')`),
+  check('practice_entries_notes_length', sql`${t.notes} IS NULL OR char_length(${t.notes}) <= 1000`),
 ]);
 
 // mentors
@@ -396,6 +429,8 @@ export type ModuleCompletion     = typeof moduleCompletions.$inferSelect;
 export type NewModuleCompletion  = typeof moduleCompletions.$inferInsert;
 export type CpdEntry             = typeof cpdEntries.$inferSelect;
 export type NewCpdEntry          = typeof cpdEntries.$inferInsert;
+export type PracticeEntry        = typeof practiceEntries.$inferSelect;
+export type NewPracticeEntry     = typeof practiceEntries.$inferInsert;
 export type Mentor               = typeof mentors.$inferSelect;
 export type NewMentor            = typeof mentors.$inferInsert;
 export type MentoringRequest     = typeof mentoringRequests.$inferSelect;

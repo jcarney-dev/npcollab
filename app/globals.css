@@ -2227,6 +2227,38 @@ a:hover { color: var(--gold-light); }
 .record-field-error { font-size: 0.82rem; color: var(--error); margin: 4px 0 0; }
 .record-form-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
 
+/* Practice and status cards */
+.record-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--record-deep);
+  margin: 0 0 4px;
+}
+.record-fine-print { font-size: 0.78rem; color: var(--text-muted); margin: 8px 0 0; line-height: 1.5; }
+.record-card--prompt { border-color: var(--record-light); background: var(--record-bg); }
+.record-card--prompt .record-note { margin-bottom: 12px; }
+.record-np-specific { margin-top: 4px; }
+.record-self { font-size: 0.78rem; }
+.cpd-badge--strong { background: var(--record-deep); color: var(--white); border-color: var(--record-deep); }
+.record-check {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 10px;
+  align-items: start;
+}
+.record-field.record-check input[type="checkbox"] {
+  width: 22px;
+  min-height: 22px;
+  height: 22px;
+  margin: 2px 0 0;
+  padding: 0;
+  accent-color: var(--record-deep);
+}
+.record-field.record-check label { font-weight: 500; margin: 0; line-height: 1.45; }
+.record-check .record-field-hint { grid-column: 2; }
+
 @media (max-width: 600px) {
   .record-head { padding: 22px 20px; }
   .record-card { padding: 18px 16px; }

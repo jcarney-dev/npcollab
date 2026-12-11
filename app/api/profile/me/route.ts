@@ -33,6 +33,7 @@ export async function GET(req: NextRequest) {
     currentRole:     user.currentRole,
     bio:             user.bio,
     profileComplete: user.profileComplete,
+    npStatus:        user.npStatus,
     role:            user.role,
   });
 }

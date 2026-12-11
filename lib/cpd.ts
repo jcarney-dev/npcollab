@@ -46,13 +46,13 @@ export function isUuid(value: unknown): value is string {
 }
 
 /** Reads a form field as a string; anything else (a file, missing) is ''. */
-function field(formData: FormData, name: string): string {
+export function field(formData: FormData, name: string): string {
   const v = formData.get(name);
   return typeof v === 'string' ? v : '';
 }
 
 /** Trims, normalises line endings and removes control characters other than newlines and tabs. */
-function clean(value: string, multiline = false): string {
+export function clean(value: string, multiline = false): string {
   const v = value.replace(/\r\n?/g, '\n');
   const stripped = multiline
     ? v.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
@@ -60,7 +60,7 @@ function clean(value: string, multiline = false): string {
   return stripped.trim();
 }
 
-function isRealDate(iso: string): boolean {
+export function isRealDate(iso: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
   const [y, m, d] = iso.split('-').map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d));
@@ -74,6 +74,8 @@ export interface ValidCpdInput {
   hours: string;
   provider: string | null;
   notes: string | null;
+  /** The checkbox as submitted. The action decides whether it is used. */
+  npSpecific: boolean;
 }
 
 export type CpdValidation =
@@ -89,6 +91,7 @@ export function validateCpdForm(formData: FormData): CpdValidation {
     hours:        clean(field(formData, 'hours')),
     provider:     clean(field(formData, 'provider')),
     notes:        clean(field(formData, 'notes'), true),
+    npSpecific:   field(formData, 'npSpecific') === 'on',
   };
   const errors: CpdFormErrors = {};
 
@@ -134,6 +137,7 @@ export function validateCpdForm(formData: FormData): CpdValidation {
       hours,
       provider:     values.provider || null,
       notes:        values.notes || null,
+      npSpecific:   values.npSpecific,
     },
   };
 }
@@ -149,6 +153,7 @@ const listColumns = {
   provider:     cpdEntries.provider,
   notes:        cpdEntries.notes,
   source:       cpdEntries.source,
+  npSpecific:   cpdEntries.npSpecific,
 };
 
 export type CpdListEntry = {
@@ -160,6 +165,7 @@ export type CpdListEntry = {
   provider: string | null;
   notes: string | null;
   source: string;
+  npSpecific: boolean;
 };
 
 function inYear(userId: string, year: number) {
@@ -208,6 +214,15 @@ export async function totalHoursForYear(userId: string, year: number): Promise<s
   return row?.total ?? '0';
 }
 
+/** Hours in a registration year that the member flagged as NP-specific. */
+export async function npSpecificHoursForYear(userId: string, year: number): Promise<string> {
+  const [row] = await db
+    .select({ total: sql<string>`coalesce(sum(${cpdEntries.hours}), 0)::text` })
+    .from(cpdEntries)
+    .where(and(inYear(userId, year), eq(cpdEntries.npSpecific, true)));
+  return row?.total ?? '0';
+}
+
 /** Registration years the member has entries in, plus the current one, newest first. */
 export async function registrationYearsWithEntries(userId: string): Promise<number[]> {
   const [row] = await db
@@ -234,7 +249,11 @@ export async function getManualEntry(userId: string, id: string): Promise<CpdLis
 
 // ── Writes ──────────────────────────────────────────────────────────────────
 
-export async function createManualEntry(userId: string, input: ValidCpdInput): Promise<void> {
+/**
+ * Inserts a manual entry. npSpecific is what to store: the caller passes
+ * false unless the member is an endorsed NP (the only ones shown the box).
+ */
+export async function createManualEntry(userId: string, input: ValidCpdInput, npSpecific: boolean): Promise<void> {
   await db.insert(cpdEntries).values({
     userId,
     title:        input.title,
@@ -243,12 +262,22 @@ export async function createManualEntry(userId: string, input: ValidCpdInput): P
     hours:        input.hours,
     provider:     input.provider,
     notes:        input.notes,
+    npSpecific,
     source:       'manual',
   });
 }
 
-/** Updates a manual entry. Returns false if no entry of this user's matched. */
-export async function updateManualEntry(userId: string, id: string, input: ValidCpdInput): Promise<boolean> {
+/**
+ * Updates a manual entry. Returns false if no entry of this user's matched.
+ * npSpecific undefined leaves the stored flag as it is (members who aren't
+ * endorsed NPs don't see the box, so their edits mustn't clear it).
+ */
+export async function updateManualEntry(
+  userId: string,
+  id: string,
+  input: ValidCpdInput,
+  npSpecific: boolean | undefined,
+): Promise<boolean> {
   if (!isUuid(id)) return false;
   const rows = await db
     .update(cpdEntries)
@@ -259,6 +288,7 @@ export async function updateManualEntry(userId: string, id: string, input: Valid
       hours:        input.hours,
       provider:     input.provider,
       notes:        input.notes,
+      ...(npSpecific === undefined ? {} : { npSpecific }),
       updatedAt:    new Date(),
     })
     .where(and(eq(cpdEntries.id, id), eq(cpdEntries.userId, userId), eq(cpdEntries.source, 'manual')))
