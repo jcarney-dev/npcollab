@@ -17,6 +17,8 @@ node scripts/test-connection.mjs # Test Neon DB connectivity
 
 Push dev only. Never push main. A GitHub workflow (`.github/workflows/ci.yml`) applies pending migrations to the Neon dev branch, runs checks, then checks production with a read-only `--dry-run`. If production has pending migrations, it backs production up to a Neon branch (`backup-<short-sha>`, kept 7 days) and applies them. If nothing is pending, it makes no backup and doesn't migrate. Either way it then fast-forwards main to dev. Pushing a commit that adds a migration therefore applies it to production too. Any change to `ci.yml` itself can't be promoted by the workflow (`GITHUB_TOKEN` may not push workflow files), so Jason merges that commit into main by hand.
 
+Ship a finished feature branch with ./scripts/ship.sh (see the header of that file)
+
 ## Architecture
 
 ### Route Groups
