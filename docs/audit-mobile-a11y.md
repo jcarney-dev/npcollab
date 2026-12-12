@@ -1,6 +1,6 @@
 # Mobile and accessibility audit
 
-Run on 12 December 2026 against the local dev server (dev database), signed in as the admin account with a locally signed session token. No email was sent and no rows were written: only GET requests were made, every other request was blocked, and the page-view beacon was stubbed out in the browser.
+Run on 12 December 2026 against the local dev server (dev database), signed in as the admin account with a locally signed session token. No email was sent and no rows were written. The audit browser made only GET requests; every other request was blocked, and the page-view beacon was stubbed out in the browser. One exception: a first, partial crawl was stopped once it showed that `navigator.sendBeacon` gets past Playwright's request blocking. It had sent 44 page-view beacons to `/api/track/pageview`, all rejected as too short (under 2 seconds). A check of `page_views` confirmed that no rows were written. All the figures below come from later runs, with the beacon stubbed.
 
 ## Method
 
