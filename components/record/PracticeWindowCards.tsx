@@ -4,6 +4,7 @@ import { PRACTICE_WINDOW_NOTE, formatPracticeHours } from '@/lib/practice-shared
 import {
   ENDORSEMENT_ADVANCED_HOURS,
   RECENCY_HOURS,
+  RECENCY_RECORD_KEEPING_YEARS,
   TARGET_NOT_VERIFIED,
   verifiedValue,
   type WindowedFigure,
@@ -82,6 +83,8 @@ function WindowDates({ window }: { window: { start: string; end: string } }) {
 /** Hours of practice (any category) in the recency window. Shown to everyone. */
 export function RecencyCard({ hours, window }: WindowCardProps) {
   const years = RECENCY_HOURS.windowYears;
+  const target = verifiedValue(RECENCY_HOURS);
+  const keepYears = verifiedValue(RECENCY_RECORD_KEEPING_YEARS);
   return (
     <section className="record-card" aria-labelledby="record-recency-heading">
       <div className="record-card-head">
@@ -103,7 +106,23 @@ export function RecencyCard({ hours, window }: WindowCardProps) {
         label={`Practice hours in the last ${years} years`}
         sourceLabel="NMBA recency of practice standard"
       />
-      <p className="record-fine-print">{PRACTICE_WINDOW_NOTE}</p>
+      {target !== null && (
+        <p className="record-note">
+          {formatPracticeHours(target)} hours in {years} years is the usual measure. The standard also
+          accepts an NMBA-approved program or assessment, or a period of supervised practice.
+        </p>
+      )}
+      <p className="record-note">
+        Endorsed nurse practitioners need recency of practice at nurse practitioner level to keep
+        their endorsement.
+      </p>
+      {keepYears !== null && (
+        <p className="record-note">Records should be kept for {keepYears} years in case of audit.</p>
+      )}
+      <p className="record-fine-print">
+        These are the hours you have recorded yourself. This is not an assessment of whether you
+        meet the standard. {PRACTICE_WINDOW_NOTE}
+      </p>
     </section>
   );
 }

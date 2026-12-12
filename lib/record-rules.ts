@@ -76,15 +76,28 @@ export interface WindowedFigure extends RegulatoryFigure {
   windowYears: number;
 }
 
+const RECENCY_STANDARD_URL = 'https://www.nursingmidwiferyboard.gov.au/Registration-Standards/Recency-of-practice';
+
 /**
- * Recency of practice: hours of practice within the window. Not yet verified,
- * so members see the hours they have recorded but no target.
+ * Recency of practice: hours of practice within the window. NMBA Registration
+ * standard: Recency of practice, effective 1 June 2016, page 2 (a minimum of
+ * 450 hours of practice within the past five years).
  */
 export const RECENCY_HOURS: WindowedFigure = {
   value: 450,
   windowYears: 5,
-  sourceUrl: 'https://www.nursingmidwiferyboard.gov.au/Registration-Standards/Recency-of-practice.aspx',
-  verifiedOn: null,
+  sourceUrl: RECENCY_STANDARD_URL,
+  verifiedOn: '2026-12-12',
+};
+
+/**
+ * Years to keep records of practice in case of audit, from the same recency
+ * of practice standard.
+ */
+export const RECENCY_RECORD_KEEPING_YEARS: RegulatoryFigure = {
+  value: 5,
+  sourceUrl: RECENCY_STANDARD_URL,
+  verifiedOn: '2026-12-12',
 };
 
 /**
