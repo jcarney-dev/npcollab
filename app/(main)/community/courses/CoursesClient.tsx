@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import type { Course } from '@/lib/schema';
+import { safeHref } from '@/lib/safe-url';
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -45,6 +46,7 @@ const COURSE_TYPES = ['All', 'Conference', 'Workshop', 'Online', 'Webinar', 'Sim
 function CourseCard({ course }: { course: Course }) {
   const [expanded, setExpanded] = useState(false);
   const desc = truncateWords(course.description);
+  const registrationHref = safeHref(course.registrationUrl);
 
   return (
     <article style={{ border: '1px solid var(--border)', borderRadius: '10px', background: '#fff', borderLeft: '4px solid var(--gold)', padding: '22px 24px' }}>
@@ -101,10 +103,11 @@ function CourseCard({ course }: { course: Course }) {
           )}
         </div>
 
-        {/* Register button */}
+        {/* Register button: only for a safe http(s) address */}
+        {registrationHref && (
         <div style={{ flexShrink: 0, paddingTop: '4px' }}>
           <a
-            href={course.registrationUrl}
+            href={registrationHref}
             target="_blank"
             rel="noopener noreferrer"
             style={{ display: 'inline-block', padding: '10px 22px', background: 'var(--navy)', color: '#fff', borderRadius: '6px', fontWeight: 600, textDecoration: 'none', fontSize: '14px', whiteSpace: 'nowrap' }}
@@ -112,6 +115,7 @@ function CourseCard({ course }: { course: Course }) {
             Register Now →
           </a>
         </div>
+        )}
       </div>
     </article>
   );

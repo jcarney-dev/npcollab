@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { db } from '@/lib/db';
 import { newsItems } from '@/lib/schema';
 import { eq, and } from 'drizzle-orm';
+import { safeHref } from '@/lib/safe-url';
 
 export const dynamic = 'force-dynamic';
 
@@ -67,6 +68,7 @@ export default async function NewsArticlePage({ params }: Props) {
   };
 
   const publishDate = item.publishedAt || item.createdAt;
+  const externalHref = safeHref(item.url); // never link an unsafe stored value
 
   return (
     <>
@@ -110,13 +112,13 @@ export default async function NewsArticlePage({ params }: Props) {
         </div>
 
         {/* External link CTA */}
-        {item.url && (
+        {externalHref && (
           <div style={{ marginTop: '32px', padding: '20px 24px', background: 'var(--off-white)', border: '1px solid var(--border)', borderRadius: '8px' }}>
             <p style={{ margin: '0 0 12px', fontSize: '14px', color: 'var(--text-muted)' }}>
               {item.sourceName ? `Source: ${item.sourceName}` : 'Read the original article:'}
             </p>
             <a
-              href={item.url}
+              href={externalHref}
               target="_blank"
               rel="noopener noreferrer"
               style={{

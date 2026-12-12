@@ -1,6 +1,7 @@
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 'crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import { Resend } from 'resend';
+import { escapeHtml } from './escape';
 import { and, eq, gt, isNull, isNotNull, lt, or, sql } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { magicLinks, usersV2, authRateEvents } from '@/lib/schema';
@@ -179,10 +180,6 @@ export async function createLoginLink(email: string, redirect: string = DEFAULT_
 /** "123456" → "123 456" for easier reading in the email. */
 export function formatCode(code: string): string {
   return `${code.slice(0, 3)} ${code.slice(3)}`;
-}
-
-function escapeHtml(s: string): string {
-  return s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 }
 
 export function loginEmailText(name: string, loginUrl: string, code: string): string {

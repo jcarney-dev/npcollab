@@ -3,6 +3,7 @@
 import React, { useState, useTransition } from 'react';
 import type { User, Sponsor, PodcastSubscriber, NewsItem, JobListing, PodcastBroadcast, Course, UserV2, ModuleContributor, StreamAccessGrant, PortfolioEntry, ErrorLog } from '@/lib/schema';
 import { SPACES_PREVIEW_KEY } from '@/lib/spaces';
+import { safeHref } from '@/lib/safe-url';
 
 type StreamGrantWithUser = StreamAccessGrant & { userName: string | null; userEmail: string | null };
 type PortfolioEntryWithUser = PortfolioEntry & { userName: string | null; userEmail: string | null };
@@ -188,9 +189,13 @@ function SponsorsSection({ initial, notify }: { initial: Sponsor[]; notify: (msg
                       {s.companyName}
                       {s.websiteUrl && (
                         <div style={{fontSize:'0.75rem',color:'var(--text-muted)'}}>
-                          <a href={s.websiteUrl} target="_blank" rel="noopener" style={{color:'var(--gold)'}}>
-                            {s.websiteUrl.replace(/^https?:\/\//, '')}
-                          </a>
+                          {safeHref(s.websiteUrl) ? (
+                            <a href={safeHref(s.websiteUrl)} target="_blank" rel="noopener" style={{color:'var(--gold)'}}>
+                              {s.websiteUrl.replace(/^https?:\/\//, '')}
+                            </a>
+                          ) : (
+                            <span title="Not a valid http(s) address, so not linked">{s.websiteUrl}</span>
+                          )}
                         </div>
                       )}
                     </td>
@@ -772,7 +777,8 @@ function JobBoardSection({ initial }: { initial: JobListing[] }) {
       const json = await res.json();
       if (!res.ok) { notify(json.error || 'Import failed.', 'error'); return; }
       setListings(prev => [...json.listings, ...prev]);
-      notify(`${json.created} listing${json.created !== 1 ? 's' : ''} imported successfully.`);
+      const skipped = json.errors ? ` ${json.errors} row${json.errors !== 1 ? 's' : ''} skipped (missing fields or an application URL that isn't a valid http(s) address).` : '';
+      notify(`${json.created} listing${json.created !== 1 ? 's' : ''} imported successfully.${skipped}`);
       setCsvRows([]); setCsvSelected(new Set()); setCsvDuplicates(new Set()); setShowCsvPreview(false);
     } catch { notify('Network error.', 'error'); }
     finally { setCsvImporting(false); }
@@ -999,7 +1005,7 @@ function JobBoardSection({ initial }: { initial: JobListing[] }) {
                         <td style={{ color: 'var(--text-muted)' }}>{row.specialty || '—'}</td>
                         <td style={{ color: 'var(--text-muted)' }}>{row.salary_range || '—'}</td>
                         <td style={{ color: 'var(--text-muted)', maxWidth: '160px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          {row.application_url ? <a href={row.application_url} target="_blank" rel="noopener" style={{ color: 'var(--gold)' }}>{row.application_url}</a> : '—'}
+                          {row.application_url ? (safeHref(row.application_url) ? <a href={safeHref(row.application_url)} target="_blank" rel="noopener" style={{ color: 'var(--gold)' }}>{row.application_url}</a> : <span style={{ color: '#B03030' }} title="Not a valid http(s) address; this row will be rejected">{row.application_url}</span>) : '—'}
                         </td>
                         <td style={{ color: 'var(--text-muted)' }}>{row.source || '—'}</td>
                       </tr>

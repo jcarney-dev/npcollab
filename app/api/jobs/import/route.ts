@@ -1,6 +1,7 @@
 import { db } from '@/lib/db';
 import { jobListings } from '@/lib/schema';
 import { NextRequest } from 'next/server';
+import { checkWebUrl } from '@/lib/safe-url';
 
 export async function POST(req: NextRequest) {
   // Authenticate via x-api-key header
@@ -26,6 +27,12 @@ export async function POST(req: NextRequest) {
       continue;
     }
 
+    const appUrl = checkWebUrl(application_url, 'application_url');
+    if (!appUrl.ok) {
+      errors.push({ item, error: appUrl.error });
+      continue;
+    }
+
     try {
       const [listing] = await db.insert(jobListings).values({
         jobTitle: job_title.trim(),
@@ -36,7 +43,7 @@ export async function POST(req: NextRequest) {
         specialty: specialty?.trim() || source?.trim() || '',
         description: description.trim(),
         salaryRange: salary_range?.trim() || null,
-        applicationUrl: application_url.trim(),
+        applicationUrl: appUrl.url,
         status: 'draft',
         paymentStatus: 'imported',
       }).returning();

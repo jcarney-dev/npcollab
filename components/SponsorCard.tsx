@@ -1,4 +1,21 @@
+import type { ReactNode } from 'react';
 import type { Sponsor } from '@/lib/schema';
+import { safeHref } from '@/lib/safe-url';
+
+/**
+ * Links to the sponsor's website only when it is a safe http(s) address;
+ * otherwise the same content is shown without a link. The logo is used only
+ * when its address is safe too.
+ */
+function SponsorLink({ sponsor, className, children }: { sponsor: Sponsor; className: string; children: ReactNode }) {
+  const href = safeHref(sponsor.websiteUrl);
+  if (!href) return <span className={className}>{children}</span>;
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer sponsored" className={className}>
+      {children}
+    </a>
+  );
+}
 
 interface SidebarSponsorProps {
   sponsor: Sponsor;
@@ -9,23 +26,18 @@ export function SidebarSponsorCard({ sponsor }: SidebarSponsorProps) {
   return (
     <div className="sidebar-sponsor">
       <span className="sidebar-sponsor-label">Sponsored</span>
-      <a
-        href={sponsor.websiteUrl || '#'}
-        target="_blank"
-        rel="noopener noreferrer sponsored"
-        className="sidebar-sponsor-link"
-      >
-        {sponsor.logoUrl ? (
+      <SponsorLink sponsor={sponsor} className="sidebar-sponsor-link">
+        {safeHref(sponsor.logoUrl) ? (
           /* eslint-disable-next-line @next/next/no-img-element */
           <img
-            src={sponsor.logoUrl}
+            src={safeHref(sponsor.logoUrl)}
             alt={sponsor.companyName}
             className="sidebar-sponsor-logo"
           />
         ) : (
           <span className="sidebar-sponsor-name">{sponsor.companyName}</span>
         )}
-      </a>
+      </SponsorLink>
     </div>
   );
 }
@@ -39,16 +51,11 @@ export function HomepageSponsorCard({ sponsor }: HomepageSponsorProps) {
   return (
     <div className="homepage-sponsor">
       <span className="homepage-sponsor-label">Sponsored</span>
-      <a
-        href={sponsor.websiteUrl || '#'}
-        target="_blank"
-        rel="noopener noreferrer sponsored"
-        className="homepage-sponsor-link"
-      >
-        {sponsor.logoUrl ? (
+      <SponsorLink sponsor={sponsor} className="homepage-sponsor-link">
+        {safeHref(sponsor.logoUrl) ? (
           /* eslint-disable-next-line @next/next/no-img-element */
           <img
-            src={sponsor.logoUrl}
+            src={safeHref(sponsor.logoUrl)}
             alt={sponsor.companyName}
             className="homepage-sponsor-logo"
           />
@@ -58,7 +65,7 @@ export function HomepageSponsorCard({ sponsor }: HomepageSponsorProps) {
         <span className="homepage-sponsor-text">
           Proudly supporting NPCollab
         </span>
-      </a>
+      </SponsorLink>
     </div>
   );
 }
@@ -72,23 +79,18 @@ export function ModuleSponsorCard({ sponsor }: ModuleSponsorProps) {
   return (
     <div className="module-sponsor">
       <span className="module-sponsor-label">Supported by</span>
-      <a
-        href={sponsor.websiteUrl || '#'}
-        target="_blank"
-        rel="noopener noreferrer sponsored"
-        className="module-sponsor-link"
-      >
-        {sponsor.logoUrl ? (
+      <SponsorLink sponsor={sponsor} className="module-sponsor-link">
+        {safeHref(sponsor.logoUrl) ? (
           /* eslint-disable-next-line @next/next/no-img-element */
           <img
-            src={sponsor.logoUrl}
+            src={safeHref(sponsor.logoUrl)}
             alt={sponsor.companyName}
             className="module-sponsor-logo"
           />
         ) : (
           <span className="module-sponsor-name">{sponsor.companyName}</span>
         )}
-      </a>
+      </SponsorLink>
     </div>
   );
 }

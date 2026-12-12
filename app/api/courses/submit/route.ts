@@ -3,6 +3,8 @@ import { db } from '@/lib/db';
 import { courses } from '@/lib/schema';
 import { verifySessionToken, SESSION_COOKIE_NAME } from '@/lib/session';
 import { Resend } from 'resend';
+import { checkWebUrl } from '@/lib/safe-url';
+import { courseSubmissionEmail } from '@/lib/submission-emails';
 
 async function verifyTurnstile(token: string): Promise<boolean> {
   try {
@@ -45,6 +47,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
   }
 
+  const regUrl = checkWebUrl(registrationUrl, 'Registration URL');
+  if (!regUrl.ok) return NextResponse.json({ error: regUrl.error }, { status: 400 });
+
   // Turnstile verification
   if (!turnstileToken) {
     return NextResponse.json({ error: 'CAPTCHA verification required.' }, { status: 400 });
@@ -67,7 +72,7 @@ export async function POST(req: NextRequest) {
       location: location.trim(),
       cost: cost?.trim() || null,
       cpdHours: cpdHours?.trim() || null,
-      registrationUrl: registrationUrl.trim(),
+      registrationUrl: regUrl.url,
       source: submitterName?.trim() ? `${submitterName.trim()}${submitterEmail?.trim() ? ` <${submitterEmail.trim()}>` : ''}` : null,
       status: 'draft',
       paymentStatus: 'manual',
@@ -80,25 +85,24 @@ export async function POST(req: NextRequest) {
         ? `${new Date(dateStart).toLocaleDateString('en-AU')} – ${new Date(dateEnd).toLocaleDateString('en-AU')}`
         : new Date(dateStart).toLocaleDateString('en-AU');
 
+      const email = courseSubmissionEmail({
+        courseName: courseName.trim(),
+        providerName: providerName.trim(),
+        courseType: courseType || 'other',
+        dateLabel,
+        location: location.trim(),
+        cost,
+        cpdHours,
+        registrationUrl: regUrl.url,
+        submitterName,
+        submitterEmail,
+        siteUrl: process.env.NEXT_PUBLIC_SITE_URL || 'https://npcollab.com',
+      });
       await resend.emails.send({
         from: process.env.RESEND_FROM_EMAIL || 'noreply@contact.npcollab.com.au',
         to: adminEmail,
-        subject: `[NPCollab] New course submission: ${courseName.trim()}`,
-        html: `
-          <p>A new course has been submitted for review.</p>
-          <table cellpadding="6" style="border-collapse:collapse;font-family:sans-serif;font-size:14px;">
-            <tr><td><strong>Course</strong></td><td>${courseName.trim()}</td></tr>
-            <tr><td><strong>Provider</strong></td><td>${providerName.trim()}</td></tr>
-            <tr><td><strong>Type</strong></td><td>${courseType || 'other'}</td></tr>
-            <tr><td><strong>Date</strong></td><td>${dateLabel}</td></tr>
-            <tr><td><strong>Location</strong></td><td>${location.trim()}</td></tr>
-            ${cost ? `<tr><td><strong>Cost</strong></td><td>${cost}</td></tr>` : ''}
-            ${cpdHours ? `<tr><td><strong>CPD Hours</strong></td><td>${cpdHours}</td></tr>` : ''}
-            <tr><td><strong>Registration</strong></td><td><a href="${registrationUrl}">${registrationUrl}</a></td></tr>
-            ${submitterName ? `<tr><td><strong>Submitted by</strong></td><td>${submitterName}${submitterEmail ? ` &lt;${submitterEmail}&gt;` : ''}</td></tr>` : ''}
-          </table>
-          <p><a href="${process.env.NEXT_PUBLIC_SITE_URL || 'https://npcollab.com'}/admin">Review in admin panel →</a></p>
-        `,
+        subject: email.subject,
+        html: email.html,
       });
     }
 

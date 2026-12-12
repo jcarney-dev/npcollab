@@ -3,6 +3,7 @@ import { newsItems } from '@/lib/schema';
 import { desc, eq } from 'drizzle-orm';
 import { NextRequest } from 'next/server';
 import { requireAdmin } from '@/lib/session';
+import { checkOptionalWebUrl } from '@/lib/safe-url';
 
 
 // GET all news items
@@ -24,10 +25,13 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: 'Title and summary are required.' }, { status: 400 });
   }
 
+  const link = checkOptionalWebUrl(url, 'URL');
+  if (!link.ok) return Response.json({ error: link.error }, { status: 400 });
+
   const [item] = await db.insert(newsItems).values({
     title:       title.trim(),
     summary:     summary.trim(),
-    url:         url?.trim() || null,
+    url:         link.url,
     type:        type || 'article',
     sourceName:  sourceName?.trim() || '',
     status:      status || 'draft',
@@ -60,12 +64,15 @@ export async function PUT(req: NextRequest) {
 
   if (!id) return Response.json({ error: 'ID is required.' }, { status: 400 });
 
+  const link = checkOptionalWebUrl(url, 'URL');
+  if (!link.ok) return Response.json({ error: link.error }, { status: 400 });
+
   const [item] = await db
     .update(newsItems)
     .set({
       title:       title?.trim(),
       summary:     summary?.trim(),
-      url:         url?.trim() || null,
+      url:         link.url,
       type:        type,
       sourceName:  sourceName?.trim() || '',
       status:      status,

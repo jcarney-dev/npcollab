@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm';
 import Stripe from 'stripe';
 import { NextRequest } from 'next/server';
 import { Resend } from 'resend';
+import { jobPaidAdminEmail } from '@/lib/submission-emails';
 
 export const runtime = 'nodejs';
 
@@ -62,29 +63,12 @@ export async function POST(req: NextRequest) {
     if (resendKey && adminEmail) {
       try {
         const resend = new Resend(resendKey);
+        const email = jobPaidAdminEmail(listing, siteUrl);
         await resend.emails.send({
           from: FROM,
           to: adminEmail,
-          subject: `New job listing awaiting approval — ${listing.jobTitle}`,
-          html: `
-            <div style="font-family: system-ui, sans-serif; max-width: 600px; margin: 0 auto; padding: 32px 20px; color: #1A2B3C;">
-              <div style="background: #0B1829; border-radius: 8px 8px 0 0; padding: 24px 32px; border-bottom: 3px solid #C9A84C;">
-                <h1 style="margin: 0; color: #ffffff; font-size: 20px; font-weight: 700;">New job listing — payment received</h1>
-              </div>
-              <div style="background: #ffffff; border: 1px solid #DDE3EC; border-top: none; border-radius: 0 0 8px 8px; padding: 28px 32px;">
-                <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
-                  <tr><td style="padding: 6px 0; color: #4A6080; width: 140px;">Job title</td><td style="padding: 6px 0; font-weight: 600;">${listing.jobTitle}</td></tr>
-                  <tr><td style="padding: 6px 0; color: #4A6080;">Employer</td><td style="padding: 6px 0;">${listing.employerName}</td></tr>
-                  <tr><td style="padding: 6px 0; color: #4A6080;">Location</td><td style="padding: 6px 0;">${listing.location}</td></tr>
-                  <tr><td style="padding: 6px 0; color: #4A6080;">Contact email</td><td style="padding: 6px 0;">${listing.contactEmail}</td></tr>
-                  <tr><td style="padding: 6px 0; color: #4A6080;">Payment</td><td style="padding: 6px 0; color: #2A7D4F; font-weight: 600;">$99.00 AUD received</td></tr>
-                </table>
-                <p style="margin-top: 24px;">
-                  <a href="${siteUrl}/admin" style="background: #0B1829; color: #ffffff; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: 600;">Review in Admin →</a>
-                </p>
-              </div>
-            </div>
-          `,
+          subject: email.subject,
+          html: email.html,
         });
       } catch (err) {
         console.error('Failed to send admin notification:', err);

@@ -3,6 +3,7 @@ import { podcastSubscribers, podcastBroadcasts } from '@/lib/schema';
 import { Resend } from 'resend';
 import { NextRequest } from 'next/server';
 import { requireAdmin } from '@/lib/session';
+import { escapeHtml, headerSafe } from '@/lib/escape';
 
 
 const FROM = process.env.RESEND_FROM_EMAIL || 'noreply@contact.npcollab.com.au';
@@ -10,9 +11,10 @@ const FROM = process.env.RESEND_FROM_EMAIL || 'noreply@contact.npcollab.com.au';
 export async function POST(req: NextRequest) {
   if (!await requireAdmin(req)) return Response.json({ error: 'Unauthorised' }, { status: 401 });
 
-  const { subject, body } = await req.json();
+  const { subject: rawSubject, body } = await req.json();
+  const subject = headerSafe(rawSubject);
 
-  if (!subject?.trim() || !body?.trim()) {
+  if (!subject || !body?.trim()) {
     return Response.json({ error: 'Subject and body are required.' }, { status: 400 });
   }
 
@@ -43,7 +45,7 @@ export async function POST(req: NextRequest) {
     <body style="font-family: system-ui, sans-serif; color: #1A2B3C; max-width: 600px; margin: 0 auto; padding: 32px 20px;">
       <div style="background: #0B1829; border-radius: 8px 8px 0 0; padding: 24px 32px; border-bottom: 3px solid #C9A84C;">
         <p style="color: #C9A84C; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; margin: 0 0 6px;">NPCollab Podcast</p>
-        <h1 style="margin: 0; color: #ffffff; font-size: 20px; font-weight: 700;">&#127897;&#65039; ${subject}</h1>
+        <h1 style="margin: 0; color: #ffffff; font-size: 20px; font-weight: 700;">&#127897;&#65039; ${escapeHtml(subject)}</h1>
       </div>
       <div style="background: #ffffff; border: 1px solid #DDE3EC; border-top: none; border-radius: 0 0 8px 8px; padding: 28px 32px;">
         ${bodyHtml}

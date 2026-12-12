@@ -3,6 +3,7 @@ import { db } from '@/lib/db';
 import { courses } from '@/lib/schema';
 import { eq } from 'drizzle-orm';
 import { requireAdmin } from '@/lib/session';
+import { checkWebUrl } from '@/lib/safe-url';
 
 
 export async function GET(req: NextRequest) {
@@ -28,6 +29,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
   }
 
+  const regUrl = checkWebUrl(registrationUrl, 'Registration URL');
+  if (!regUrl.ok) return NextResponse.json({ error: regUrl.error }, { status: 400 });
+
   try {
     const [inserted] = await db.insert(courses).values({
       courseName: courseName.trim(),
@@ -41,7 +45,7 @@ export async function POST(req: NextRequest) {
       location: location.trim(),
       cost: cost?.trim() || null,
       cpdHours: cpdHours?.trim() || null,
-      registrationUrl: registrationUrl.trim(),
+      registrationUrl: regUrl.url,
       status: st === 'approved' ? 'approved' : 'draft',
       paymentStatus: 'manual',
       postedAt: st === 'approved' ? new Date() : null,
@@ -62,6 +66,14 @@ export async function PUT(req: NextRequest) {
   const { id, status: newStatus, ...rest } = body as Record<string, string>;
   if (!id) return NextResponse.json({ error: 'Missing id' }, { status: 400 });
 
+  // Checked only when the field is sent, so status-only updates still work.
+  let checkedRegUrl: string | undefined;
+  if (rest.registrationUrl !== undefined) {
+    const regUrl = checkWebUrl(rest.registrationUrl, 'Registration URL');
+    if (!regUrl.ok) return NextResponse.json({ error: regUrl.error }, { status: 400 });
+    checkedRegUrl = regUrl.url;
+  }
+
   try {
     const updates: Record<string, unknown> = {};
     if (newStatus) {
@@ -74,6 +86,7 @@ export async function PUT(req: NextRequest) {
     for (const f of fields) {
       if (rest[f] !== undefined) updates[f] = rest[f]?.trim() || null;
     }
+    if (checkedRegUrl !== undefined) updates.registrationUrl = checkedRegUrl;
     if (rest.dateStart) updates.dateStart = new Date(rest.dateStart);
     if (rest.dateEnd !== undefined) updates.dateEnd = rest.dateEnd ? new Date(rest.dateEnd) : null;
 

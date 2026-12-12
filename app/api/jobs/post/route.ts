@@ -3,6 +3,7 @@ import { jobListings } from '@/lib/schema';
 import { eq } from 'drizzle-orm';
 import Stripe from 'stripe';
 import { NextRequest } from 'next/server';
+import { checkWebUrl } from '@/lib/safe-url';
 
 async function verifyTurnstile(token: string): Promise<boolean> {
   try {
@@ -31,6 +32,9 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: 'Invalid email address.' }, { status: 400 });
   }
 
+  const appUrl = checkWebUrl(applicationUrl, 'Application URL');
+  if (!appUrl.ok) return Response.json({ error: appUrl.error }, { status: 400 });
+
   // Turnstile verification
   if (!turnstileToken) {
     return Response.json({ error: 'CAPTCHA verification required.' }, { status: 400 });
@@ -50,7 +54,7 @@ export async function POST(req: NextRequest) {
     specialty: specialty?.trim() || '',
     description: description.trim(),
     salaryRange: salaryRange?.trim() || null,
-    applicationUrl: applicationUrl.trim(),
+    applicationUrl: appUrl.url,
     status: 'pending',
     paymentStatus: 'unpaid',
   }).returning();

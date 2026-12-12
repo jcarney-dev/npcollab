@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { sendContactEmail } from '@/lib/email';
 import { logError } from '@/lib/logger';
+import { isSingleEmailAddress } from '@/lib/escape';
 
 async function verifyTurnstile(token: string): Promise<boolean> {
   try {
@@ -33,7 +34,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'All fields are required.' }, { status: 400 });
   }
 
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (!isSingleEmailAddress(email.trim())) {
     return NextResponse.json({ error: 'Please enter a valid email address.' }, { status: 400 });
   }
 

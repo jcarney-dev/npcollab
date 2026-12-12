@@ -3,6 +3,7 @@
 import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import type { JobListing } from '@/lib/schema';
+import { safeHref } from '@/lib/safe-url';
 
 // ── Date helpers ────────────────────────────────────────────────────────────
 
@@ -36,6 +37,7 @@ function JobCard({ listing }: { listing: JobListing }) {
   const [expanded, setExpanded] = useState(false);
   const desc = truncateWords(listing.description, 80);
   const postedDate = listing.postedAt || listing.createdAt;
+  const applicationHref = safeHref(listing.applicationUrl);
 
   return (
     <div style={{
@@ -137,10 +139,11 @@ function JobCard({ listing }: { listing: JobListing }) {
             </div>
           </div>
 
-          {/* Apply button */}
+          {/* Apply button: only for a safe http(s) address */}
+          {applicationHref && (
           <div style={{ flexShrink: 0, paddingTop: '4px' }}>
             <a
-              href={listing.applicationUrl}
+              href={applicationHref}
               target="_blank"
               rel="noopener noreferrer"
               style={{
@@ -159,6 +162,7 @@ function JobCard({ listing }: { listing: JobListing }) {
               Apply Now →
             </a>
           </div>
+          )}
         </div>
       </div>
     </div>

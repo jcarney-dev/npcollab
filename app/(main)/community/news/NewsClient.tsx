@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import type { NewsItem } from '@/lib/schema';
+import { safeHref } from '@/lib/safe-url';
 
 // ── Date helper ─────────────────────────────────────────────────────────────
 
@@ -44,8 +45,10 @@ const TABS: { key: FilterTab; label: string }[] = [
 // ── News card ───────────────────────────────────────────────────────────────
 
 function NewsCard({ item }: { item: NewsItem }) {
-  const hasLink = !!item.url;
-  const isExternal = item.type === 'external' || hasLink;
+  // Only a safe http(s) address is ever linked; anything else (an old bad
+  // value, or an 'external' item without a URL) falls back to the item page.
+  const externalHref = safeHref(item.url);
+  const isExternal = !!externalHref;
   const publishDate = item.publishedAt || item.createdAt;
 
   return (
@@ -90,7 +93,7 @@ function NewsCard({ item }: { item: NewsItem }) {
         lineHeight: 1.35,
       }}>
         {isExternal ? (
-          <a href={item.url!} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'none' }}>
+          <a href={externalHref} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'none' }}>
             {item.title}
           </a>
         ) : (
@@ -108,7 +111,7 @@ function NewsCard({ item }: { item: NewsItem }) {
       {/* Read more */}
       {isExternal ? (
         <a
-          href={item.url!}
+          href={externalHref}
           target="_blank"
           rel="noopener noreferrer"
           style={{

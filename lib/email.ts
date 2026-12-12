@@ -1,4 +1,5 @@
 import { Resend } from 'resend';
+import { escapeHtml, headerSafe, isSingleEmailAddress } from './escape';
 
 function getResend(): Resend {
   const key = process.env.RESEND_API_KEY;
@@ -27,7 +28,7 @@ export async function sendRequestNotification(data: {
   await resend.emails.send({
     from: FROM,
     to: adminEmail,
-    subject: `New NPCollab access request — ${data.name}`,
+    subject: headerSafe(`New NPCollab access request — ${data.name}`),
     html: `
 <!DOCTYPE html>
 <html>
@@ -127,7 +128,7 @@ export async function sendMentoringIntroduction(data: {
   await resend.emails.send({
     from: FROM,
     to: data.mentorEmail,
-    subject: `NPCollab Mentoring — Introduction Request from ${data.menteeName}`,
+    subject: headerSafe(`NPCollab Mentoring — Introduction Request from ${data.menteeName}`),
     html: `
 <!DOCTYPE html>
 <html>
@@ -200,8 +201,9 @@ export async function sendContactEmail(data: {
   await resend.emails.send({
     from: FROM,
     to: adminEmail,
-    replyTo: data.email,
-    subject: `NPCollab contact — ${data.subject} (via ${sourceLabel})`,
+    // Only a single plain address may reach the Reply-To header.
+    replyTo: isSingleEmailAddress(data.email) ? data.email : undefined,
+    subject: headerSafe(`NPCollab contact — ${data.subject} (via ${sourceLabel})`),
     html: `
 <!DOCTYPE html>
 <html>
@@ -247,13 +249,16 @@ export async function sendMentorReviewEmail(data: {
   procedureTitle: string;
   reviewUrl:      string;
 }) {
+  if (!isSingleEmailAddress(data.mentorEmail)) {
+    throw new Error('sendMentorReviewEmail: mentorEmail is not a single plain email address');
+  }
   const resend = getResend();
   const formLabel = data.formType === 'mini-cex' ? 'Mini CEX' : 'DOPS';
 
   await resend.emails.send({
     from: FROM,
     to: data.mentorEmail,
-    subject: `NPCollab — Clinical assessment review requested by ${data.userName}`,
+    subject: headerSafe(`NPCollab — Clinical assessment review requested by ${data.userName}`),
     html: `
 <!DOCTYPE html>
 <html>
@@ -289,7 +294,7 @@ export async function sendMentorReviewEmail(data: {
       </p>
       <p style="margin: 0; font-size: 12px; color: #7A8A99;">This link expires in 30 days.</p>
     </div>
-    <a href="${data.reviewUrl}" style="display: inline-block; background: #0B1829; color: #ffffff; text-decoration: none; font-weight: 600; font-size: 14px; padding: 12px 28px; border-radius: 6px;">
+    <a href="${escapeHtml(data.reviewUrl)}" style="display: inline-block; background: #0B1829; color: #ffffff; text-decoration: none; font-weight: 600; font-size: 14px; padding: 12px 28px; border-radius: 6px;">
       Review assessment &rarr;
     </a>
     <p style="margin: 28px 0 0; font-size: 12px; color: #4A6080; line-height: 1.5;">
@@ -302,11 +307,3 @@ export async function sendMentorReviewEmail(data: {
   });
 }
 
-function escapeHtml(str: string): string {
-  return str
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}

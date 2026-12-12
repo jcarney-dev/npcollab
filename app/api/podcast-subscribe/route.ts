@@ -3,6 +3,7 @@ import { db } from '@/lib/db';
 import { podcastSubscribers } from '@/lib/schema';
 import { Resend } from 'resend';
 import { eq } from 'drizzle-orm';
+import { escapeHtml, isSingleEmailAddress } from '@/lib/escape';
 
 function getResend() {
   const key = process.env.RESEND_API_KEY;
@@ -16,11 +17,15 @@ export async function POST(request: Request) {
   try {
     const { email } = await request.json();
 
-    if (!email || typeof email !== 'string' || !email.includes('@')) {
+    if (!email || typeof email !== 'string') {
       return NextResponse.json({ error: 'A valid email address is required.' }, { status: 400 });
     }
 
     const clean = email.trim().toLowerCase();
+    // One plain address only: it becomes the To header of later broadcasts.
+    if (!isSingleEmailAddress(clean)) {
+      return NextResponse.json({ error: 'A valid email address is required.' }, { status: 400 });
+    }
 
     // Check for duplicate
     const existing = await db
@@ -68,7 +73,7 @@ export async function POST(request: Request) {
           from: FROM,
           to: adminEmail,
           subject: 'New NPCollab Podcast subscriber',
-          html: `<p>New podcast subscriber: <strong>${clean}</strong></p>`,
+          html: `<p>New podcast subscriber: <strong>${escapeHtml(clean)}</strong></p>`,
         });
       }
     } catch (emailErr) {
