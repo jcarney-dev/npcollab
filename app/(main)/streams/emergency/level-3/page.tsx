@@ -84,7 +84,7 @@ export default function Level3Page() {
       <div className="page-header">
         <div className="label">Streams / Emergency / Level 3</div>
         <h1>Level 3 — Advanced Procedures</h1>
-        <p style={{ margin: 0, color: 'rgba(255,255,255,0.75)', fontSize: '15px' }}>
+        <p style={{ margin: 0, fontSize: '15px' }}>
           Advanced skills performed under direct medical supervision or referred to the treating team
         </p>
       </div>

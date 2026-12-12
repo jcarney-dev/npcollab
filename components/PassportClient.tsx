@@ -157,7 +157,7 @@ export default function PassportClient({ logs: initialLogs, assessments }: Props
       <div className="page-header">
         <div className="label">My Portfolio</div>
         <h1>Procedure Passport</h1>
-        <p style={{ margin: 0, fontSize: '14px', color: 'rgba(255,255,255,0.7)' }}>
+        <p style={{ margin: 0, fontSize: '14px' }}>
           Your complete record of clinical procedures — self-logged and formally assessed
         </p>
       </div>

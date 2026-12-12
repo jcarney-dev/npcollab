@@ -34,7 +34,7 @@ export default function EmergencyPage() {
       <div className="page-header">
         <div className="label">Streams / Emergency</div>
         <h1>Emergency Stream</h1>
-        <p style={{ margin: 0, color: 'rgba(255,255,255,0.75)', fontSize: '15px' }}>
+        <p style={{ margin: 0, fontSize: '15px' }}>
           Skills, procedures, and clinical assessments for Emergency Nurse Practitioners
         </p>
       </div>
