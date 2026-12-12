@@ -186,3 +186,53 @@ export function parseRegistrationYear(raw: string | null | undefined): number | 
   const n = Number(raw);
   return n >= 2000 && n <= 2100 ? n : null;
 }
+
+// ── NP standards for practice (case log mapping) ────────────────────────────
+
+/**
+ * NMBA Nurse practitioner standards for practice, as published on the web
+ * page below (fetched 2026-12-12, "Page reviewed 11/09/2025"). The names are
+ * copied from that page's headings, not written from memory.
+ *
+ * verifiedOn stays null until Jason confirms the wording against the PDF.
+ * Until then the picker says the wording is not yet verified.
+ *
+ * Keys are stored in case_entries.standards: never change or reuse a key.
+ * If the NMBA replaces the standards, add new keys rather than renaming.
+ */
+export const NP_STANDARDS_SOURCE: { sourceUrl: string; verifiedOn: string | null } = {
+  sourceUrl: 'https://www.nursingmidwiferyboard.gov.au/Codes-Guidelines-Statements/Professional-standards/nurse-practitioner-standards-of-practice.aspx',
+  verifiedOn: null,
+};
+
+export interface NpStandard {
+  /** Stored value. */
+  key: string;
+  /** "Standard 1": the short label used in badges and the coverage summary. */
+  shortLabel: string;
+  /** The standard's name as published. */
+  name: string;
+}
+
+export const NP_STANDARDS: readonly NpStandard[] = [
+  { key: 'np_std_1', shortLabel: 'Standard 1', name: 'Assesses using diagnostic capability' },
+  { key: 'np_std_2', shortLabel: 'Standard 2', name: 'Plans care and engages others' },
+  { key: 'np_std_3', shortLabel: 'Standard 3', name: 'Prescribes and implements therapeutic interventions' },
+  { key: 'np_std_4', shortLabel: 'Standard 4', name: 'Supports health systems' },
+];
+
+export const NP_STANDARDS_NOT_VERIFIED = 'Standard wording not yet verified against the NMBA document';
+
+export function isNpStandardKey(value: unknown): value is string {
+  return typeof value === 'string' && NP_STANDARDS.some(s => s.key === value);
+}
+
+/** "Standard 1: Assesses using diagnostic capability", or the key if unknown. */
+export function npStandardLabel(key: string): string {
+  const s = NP_STANDARDS.find(x => x.key === key);
+  return s ? `${s.shortLabel}: ${s.name}` : key;
+}
+
+export function npStandardShortLabel(key: string): string {
+  return NP_STANDARDS.find(x => x.key === key)?.shortLabel ?? key;
+}
