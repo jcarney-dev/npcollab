@@ -237,7 +237,8 @@ while true; do
     2) wait=15 ;;
     *) wait=30 ;;
   esac
-  echo "Lost contact with GitHub while watching run $RUN (status: ${RESULT:-unknown}). It isn't a failed deploy. Watching again in ${wait}s..."
+  SHOWN=${RESULT% }
+  echo "Lost contact with GitHub while watching run $RUN (status: ${SHOWN:-unknown}). It isn't a failed deploy. Watching again in ${wait}s..."
   sleep "$wait"
 done
 STAGE="deployed"
