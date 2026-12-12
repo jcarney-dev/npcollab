@@ -3,6 +3,7 @@ import { db } from '@/lib/db';
 import { usersV2, adminActions } from '@/lib/schema';
 import { eq, and, gt } from 'drizzle-orm';
 import { Resend } from 'resend';
+import { escapeHtml } from '@/lib/escape';
 import { requireAdmin } from '@/lib/session';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
@@ -53,14 +54,14 @@ function welcomeEmailHtml(name: string, loginUrl: string, year: number): string 
       <tr>
         <td style="padding:40px;">
           <h2 style="margin:0 0 12px;font-size:22px;font-weight:700;color:#0B1829;font-family:Georgia,serif;">Welcome to NPCollab!</h2>
-          <p style="margin:0 0 8px;font-size:15px;color:#4A6080;line-height:1.6;">Hi ${name},</p>
+          <p style="margin:0 0 8px;font-size:15px;color:#4A6080;line-height:1.6;">Hi ${escapeHtml(name)},</p>
           <p style="margin:0 0 28px;font-size:15px;color:#4A6080;line-height:1.6;">
             Your NPCollab account has been approved. Click the button below to log in for the first time.
           </p>
           <table cellpadding="0" cellspacing="0" width="100%">
             <tr>
               <td align="center">
-                <a href="${loginUrl}" style="display:inline-block;background:#0B1829;color:#fff;text-decoration:none;padding:14px 36px;border-radius:8px;font-size:15px;font-weight:700;">
+                <a href="${escapeHtml(loginUrl)}" style="display:inline-block;background:#0B1829;color:#fff;text-decoration:none;padding:14px 36px;border-radius:8px;font-size:15px;font-weight:700;">
                   Log in to NPCollab
                 </a>
               </td>
@@ -146,7 +147,7 @@ export async function GET(req: NextRequest) {
     'Account Approved',
     `<div style="font-size:48px;margin-bottom:16px;">✅</div>
      <h1>Account approved</h1>
-     <p>Welcome email sent to <strong>${user.email}</strong>.</p>
+     <p>Welcome email sent to <strong>${escapeHtml(user.email)}</strong>.</p>
      <a href="/">Go home</a>`
   );
 }

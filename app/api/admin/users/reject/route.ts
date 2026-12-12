@@ -3,6 +3,7 @@ import { db } from '@/lib/db';
 import { usersV2, adminActions } from '@/lib/schema';
 import { eq, and, gt } from 'drizzle-orm';
 import { Resend } from 'resend';
+import { escapeHtml } from '@/lib/escape';
 import { verifySessionToken, SESSION_COOKIE_NAME, requireAdmin} from '@/lib/session';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
@@ -52,7 +53,7 @@ function rejectionEmailHtml(name: string, year: number): string {
       <tr>
         <td style="padding:40px;">
           <h2 style="margin:0 0 12px;font-size:20px;font-weight:700;color:#0B1829;font-family:Georgia,serif;">NPCollab Registration Update</h2>
-          <p style="margin:0 0 8px;font-size:15px;color:#4A6080;line-height:1.6;">Hi ${name},</p>
+          <p style="margin:0 0 8px;font-size:15px;color:#4A6080;line-height:1.6;">Hi ${escapeHtml(name)},</p>
           <p style="margin:0;font-size:15px;color:#4A6080;line-height:1.6;">
             Thank you for your interest in NPCollab. Unfortunately we are unable to approve your registration at this time.
           </p>
@@ -125,7 +126,7 @@ export async function GET(req: NextRequest) {
     'Registration Rejected',
     `<div style="font-size:48px;margin-bottom:16px;">❌</div>
      <h1>Registration rejected</h1>
-     <p>Rejection email sent to <strong>${user.email}</strong>. The account has been removed.</p>
+     <p>Rejection email sent to <strong>${escapeHtml(user.email)}</strong>. The account has been removed.</p>
      <a href="/">Go home</a>`
   );
 }

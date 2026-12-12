@@ -4,6 +4,9 @@ import { desc, eq, inArray } from 'drizzle-orm';
 import { NextRequest } from 'next/server';
 import { Resend } from 'resend';
 import { requireAdmin } from '@/lib/session';
+import { checkWebUrl } from '@/lib/safe-url';
+import { jobApprovedEmail, jobClosedEmail } from '@/lib/submission-emails';
+import { isSingleEmailAddress } from '@/lib/escape';
 
 
 const FROM = process.env.RESEND_FROM_EMAIL || 'noreply@contact.npcollab.com.au';
@@ -35,6 +38,11 @@ export async function POST(req: NextRequest) {
         errors.push({ row, error: 'Missing required fields' });
         continue;
       }
+      const appUrl = checkWebUrl(application_url, 'application_url');
+      if (!appUrl.ok) {
+        errors.push({ row, error: appUrl.error });
+        continue;
+      }
       try {
         const [listing] = await db.insert(jobListings).values({
           jobTitle: job_title.trim(),
@@ -45,7 +53,7 @@ export async function POST(req: NextRequest) {
           specialty: specialty?.trim() || source?.trim() || '',
           description: description.trim(),
           salaryRange: salary_range?.trim() || null,
-          applicationUrl: application_url.trim(),
+          applicationUrl: appUrl.url,
           status: 'draft',
           paymentStatus: 'imported',
         }).returning();
@@ -54,7 +62,7 @@ export async function POST(req: NextRequest) {
         errors.push({ row, error: String(err) });
       }
     }
-    return Response.json({ created: created.length, errors: errors.length, listings: created });
+    return Response.json({ created: created.length, errors: errors.length, listings: created, errorDetails: errors });
   }
 
   // Manual single entry
@@ -62,6 +70,8 @@ export async function POST(req: NextRequest) {
   if (!employerName?.trim() || !jobTitle?.trim() || !location?.trim() || !description?.trim() || !applicationUrl?.trim()) {
     return Response.json({ error: 'Required fields missing.' }, { status: 400 });
   }
+  const appUrl = checkWebUrl(applicationUrl, 'Application URL');
+  if (!appUrl.ok) return Response.json({ error: appUrl.error }, { status: 400 });
   const now = new Date();
   const [listing] = await db.insert(jobListings).values({
     employerName: employerName.trim(),
@@ -72,7 +82,7 @@ export async function POST(req: NextRequest) {
     specialty: specialty?.trim() || '',
     description: description.trim(),
     salaryRange: salaryRange?.trim() || null,
-    applicationUrl: applicationUrl.trim(),
+    applicationUrl: appUrl.url,
     status: 'approved',
     paymentStatus: 'manual',
     postedAt: now,
@@ -115,30 +125,16 @@ export async function PUT(req: NextRequest) {
       .returning();
 
     const resendKey = process.env.RESEND_API_KEY;
-    if (resendKey && listing.contactEmail) {
+    // Older rows may hold an address that was never checked: skip, don't send.
+    if (resendKey && isSingleEmailAddress(listing.contactEmail)) {
       try {
         const resend = new Resend(resendKey);
+        const email = jobApprovedEmail(listing, expiresAt, process.env.NEXT_PUBLIC_SITE_URL);
         await resend.emails.send({
           from: FROM,
           to: listing.contactEmail,
-          subject: 'Your NPCollab job listing is live',
-          html: `
-            <div style="font-family: system-ui, sans-serif; max-width: 600px; margin: 0 auto; padding: 32px 20px; color: #1A2B3C;">
-              <div style="background: #0B1829; border-radius: 8px 8px 0 0; padding: 24px 32px; border-bottom: 3px solid #C9A84C;">
-                <h1 style="margin: 0; color: #ffffff; font-size: 20px; font-weight: 700;">Your job listing is now live</h1>
-              </div>
-              <div style="background: #ffffff; border: 1px solid #DDE3EC; border-top: none; border-radius: 0 0 8px 8px; padding: 28px 32px;">
-                <p>Hi there,</p>
-                <p>Your job listing <strong>${listing.jobTitle}</strong> at <strong>${listing.employerName}</strong> has been approved and is now live on NPCollab.</p>
-                <p>Your listing will be active for 30 days, expiring on <strong>${expiresAt.toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' })}</strong>.</p>
-                <p style="margin-top: 24px;">
-                  <a href="${process.env.NEXT_PUBLIC_SITE_URL}/community/jobs" style="background: #0B1829; color: #ffffff; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: 600;">View the Job Board →</a>
-                </p>
-                <hr style="border: none; border-top: 1px solid #DDE3EC; margin: 24px 0;">
-                <p style="font-size: 12px; color: #4A6080;">NPCollab — Free education for Australian Nurse Practitioners</p>
-              </div>
-            </div>
-          `,
+          subject: email.subject,
+          html: email.html,
         });
       } catch (err) {
         console.error('Failed to send approval email:', err);
@@ -164,29 +160,17 @@ export async function PUT(req: NextRequest) {
       .returning();
 
     // Email employer if they paid
-    if (listing.paymentStatus === 'paid' && listing.contactEmail) {
+    if (listing.paymentStatus === 'paid' && isSingleEmailAddress(listing.contactEmail)) {
       const resendKey = process.env.RESEND_API_KEY;
       if (resendKey) {
         try {
           const resend = new Resend(resendKey);
+          const email = jobClosedEmail(listing);
           await resend.emails.send({
             from: FROM,
             to: listing.contactEmail,
-            subject: 'Your NPCollab job listing has been closed',
-            html: `
-              <div style="font-family: system-ui, sans-serif; max-width: 600px; margin: 0 auto; padding: 32px 20px; color: #1A2B3C;">
-                <div style="background: #0B1829; border-radius: 8px 8px 0 0; padding: 24px 32px; border-bottom: 3px solid #C9A84C;">
-                  <h1 style="margin: 0; color: #ffffff; font-size: 20px; font-weight: 700;">Job listing closed</h1>
-                </div>
-                <div style="background: #ffffff; border: 1px solid #DDE3EC; border-top: none; border-radius: 0 0 8px 8px; padding: 28px 32px;">
-                  <p>Hi there,</p>
-                  <p>Your job listing <strong>${listing.jobTitle}</strong> at <strong>${listing.employerName}</strong> has been closed by the NPCollab team and is no longer visible on the job board.</p>
-                  <p>If you have any questions, please reply to this email.</p>
-                  <hr style="border: none; border-top: 1px solid #DDE3EC; margin: 24px 0;">
-                  <p style="font-size: 12px; color: #4A6080;">NPCollab — Free education for Australian Nurse Practitioners</p>
-                </div>
-              </div>
-            `,
+            subject: email.subject,
+            html: email.html,
           });
         } catch (err) {
           console.error('Failed to send close notification:', err);
@@ -223,6 +207,11 @@ export async function PUT(req: NextRequest) {
 
   // Generic field update (edit)
   const updateData: Record<string, unknown> = {};
+  if (fields.applicationUrl !== undefined) {
+    const appUrl = checkWebUrl(fields.applicationUrl, 'Application URL');
+    if (!appUrl.ok) return Response.json({ error: appUrl.error }, { status: 400 });
+    fields.applicationUrl = appUrl.url;
+  }
   const editableFields = ['jobTitle','employerName','contactEmail','location','employmentType','specialty','description','salaryRange','applicationUrl','status','expiresAt','postedAt'];
   for (const f of editableFields) {
     if (fields[f] !== undefined) {

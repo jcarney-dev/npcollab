@@ -1,6 +1,7 @@
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 'crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import { Resend } from 'resend';
+import { escapeHtml } from './escape';
 import { and, eq, gt, isNull, isNotNull, lt, or, sql } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { magicLinks, usersV2, authRateEvents } from '@/lib/schema';
@@ -181,10 +182,6 @@ export function formatCode(code: string): string {
   return `${code.slice(0, 3)} ${code.slice(3)}`;
 }
 
-function escapeHtml(s: string): string {
-  return s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
-}
-
 export function loginEmailText(name: string, loginUrl: string, code: string): string {
   return [
     `Hi ${name},`,
@@ -239,7 +236,7 @@ export function loginEmailHtml(name: string, loginUrl: string, code: string): st
               <table cellpadding="0" cellspacing="0" width="100%">
                 <tr>
                   <td align="center">
-                    <a href="${loginUrl}"
+                    <a href="${escapeHtml(loginUrl)}"
                        style="display:inline-block;background:#0B1829;color:#ffffff;text-decoration:none;padding:14px 36px;border-radius:8px;font-size:15px;font-weight:700;letter-spacing:0.01em;">
                       Log in to NPCollab
                     </a>
@@ -267,7 +264,7 @@ export function loginEmailHtml(name: string, loginUrl: string, code: string): st
 
               <p style="margin:0;font-size:12px;color:#94a3b8;line-height:1.5;">
                 If the button doesn&apos;t work, copy and paste this link into your browser:<br>
-                <a href="${loginUrl}" style="color:#C9A84C;word-break:break-all;">${loginUrl}</a>
+                <a href="${escapeHtml(loginUrl)}" style="color:#C9A84C;word-break:break-all;">${escapeHtml(loginUrl)}</a>
               </p>
             </td>
           </tr>

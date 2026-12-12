@@ -5,6 +5,7 @@ import { eq } from 'drizzle-orm';
 import { randomBytes } from 'crypto';
 import { Resend } from 'resend';
 import { logError } from '@/lib/logger';
+import { escapeHtml, isSingleEmailAddress } from '@/lib/escape';
 
 // ---------------------------------------------------------------------------
 // In-memory rate limiting — max 5 registration attempts per IP per hour
@@ -63,7 +64,7 @@ function adminEmailHtml(opts: {
 }): string {
   const row = (label: string, value: string | null) =>
     value
-      ? `<tr><td style="padding:6px 12px 6px 0;color:#4A6080;font-size:13px;vertical-align:top;white-space:nowrap;font-weight:600;">${label}</td><td style="padding:6px 0;color:#1A2B3C;font-size:13px;">${value}</td></tr>`
+      ? `<tr><td style="padding:6px 12px 6px 0;color:#4A6080;font-size:13px;vertical-align:top;white-space:nowrap;font-weight:600;">${escapeHtml(label)}</td><td style="padding:6px 0;color:#1A2B3C;font-size:13px;">${escapeHtml(value)}</td></tr>`
       : '';
 
   return `
@@ -97,12 +98,12 @@ function adminEmailHtml(opts: {
           <table cellpadding="0" cellspacing="0" width="100%">
             <tr>
               <td style="padding-right:10px;">
-                <a href="${opts.approveUrl}" style="display:block;text-align:center;background:#2A7D4F;color:#fff;text-decoration:none;padding:12px 0;border-radius:7px;font-size:14px;font-weight:700;">
+                <a href="${escapeHtml(opts.approveUrl)}" style="display:block;text-align:center;background:#2A7D4F;color:#fff;text-decoration:none;padding:12px 0;border-radius:7px;font-size:14px;font-weight:700;">
                   ✓ Approve
                 </a>
               </td>
               <td style="padding-left:10px;">
-                <a href="${opts.rejectUrl}" style="display:block;text-align:center;background:#B03030;color:#fff;text-decoration:none;padding:12px 0;border-radius:7px;font-size:14px;font-weight:700;">
+                <a href="${escapeHtml(opts.rejectUrl)}" style="display:block;text-align:center;background:#B03030;color:#fff;text-decoration:none;padding:12px 0;border-radius:7px;font-size:14px;font-weight:700;">
                   ✕ Reject
                 </a>
               </td>
@@ -161,7 +162,7 @@ export async function POST(req: NextRequest) {
   if (!name?.trim() || name.trim().length < 2) {
     return NextResponse.json({ error: 'Full name is required.' }, { status: 400 });
   }
-  if (!email?.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (!email?.trim() || !isSingleEmailAddress(email.trim())) {
     return NextResponse.json({ error: 'A valid email address is required.' }, { status: 400 });
   }
   if (!state?.trim()) {

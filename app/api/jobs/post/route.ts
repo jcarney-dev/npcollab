@@ -3,6 +3,8 @@ import { jobListings } from '@/lib/schema';
 import { eq } from 'drizzle-orm';
 import Stripe from 'stripe';
 import { NextRequest } from 'next/server';
+import { checkWebUrl } from '@/lib/safe-url';
+import { isSingleEmailAddress } from '@/lib/escape';
 
 async function verifyTurnstile(token: string): Promise<boolean> {
   try {
@@ -26,10 +28,14 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: 'Required fields missing.' }, { status: 400 });
   }
 
-  // Validate email
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) {
+  // Validate email: one plain address, as it becomes the To header of the
+  // approval and closing emails.
+  if (!isSingleEmailAddress(contactEmail.trim())) {
     return Response.json({ error: 'Invalid email address.' }, { status: 400 });
   }
+
+  const appUrl = checkWebUrl(applicationUrl, 'Application URL');
+  if (!appUrl.ok) return Response.json({ error: appUrl.error }, { status: 400 });
 
   // Turnstile verification
   if (!turnstileToken) {
@@ -50,7 +56,7 @@ export async function POST(req: NextRequest) {
     specialty: specialty?.trim() || '',
     description: description.trim(),
     salaryRange: salaryRange?.trim() || null,
-    applicationUrl: applicationUrl.trim(),
+    applicationUrl: appUrl.url,
     status: 'pending',
     paymentStatus: 'unpaid',
   }).returning();

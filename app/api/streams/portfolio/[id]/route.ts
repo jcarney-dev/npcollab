@@ -5,6 +5,7 @@ import { portfolioEntries, mentorReviewTokens, usersV2 } from '@/lib/schema';
 import { and, eq } from 'drizzle-orm';
 import { randomBytes } from 'crypto';
 import { sendMentorReviewEmail } from '@/lib/email';
+import { isSingleEmailAddress } from '@/lib/escape';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://npcollab.com.au';
 
@@ -39,7 +40,8 @@ export async function POST(
   if (!session?.userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   const { id } = await params;
-  const { action, mentorEmail } = await req.json();
+  const { action, mentorEmail: rawMentorEmail } = await req.json();
+  const mentorEmail = typeof rawMentorEmail === 'string' ? rawMentorEmail.trim() : '';
 
   if (action !== 'resend') return NextResponse.json({ error: 'Unknown action' }, { status: 400 });
 
@@ -56,6 +58,9 @@ export async function POST(
 
   const emailTo = mentorEmail || entry.mentorEmail;
   if (!emailTo) return NextResponse.json({ error: 'No mentor email' }, { status: 400 });
+  if (!isSingleEmailAddress(emailTo)) {
+    return NextResponse.json({ error: 'Please enter a single valid email address for your assessor.' }, { status: 400 });
+  }
 
   const [user] = await db
     .select({ name: usersV2.name })

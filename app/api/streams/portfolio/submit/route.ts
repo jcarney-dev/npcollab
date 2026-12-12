@@ -6,6 +6,7 @@ import { and, eq } from 'drizzle-orm';
 import { randomBytes } from 'crypto';
 import { sendMentorReviewEmail } from '@/lib/email';
 import { logError } from '@/lib/logger';
+import { isSingleEmailAddress } from '@/lib/escape';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://npcollab.com.au';
 
@@ -14,8 +15,12 @@ export async function POST(req: NextRequest) {
   if (!session?.userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   try {
-    const { id, mentorEmail } = await req.json();
-    if (!id || !mentorEmail) return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
+    const { id, mentorEmail: rawMentorEmail } = await req.json();
+    if (!id || !rawMentorEmail) return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
+    const mentorEmail = typeof rawMentorEmail === 'string' ? rawMentorEmail.trim() : '';
+    if (!isSingleEmailAddress(mentorEmail)) {
+      return NextResponse.json({ error: 'Please enter a single valid email address for your assessor.' }, { status: 400 });
+    }
 
     const [entry] = await db
       .select()
