@@ -191,18 +191,16 @@ export function parseRegistrationYear(raw: string | null | undefined): number | 
 
 /**
  * NMBA Nurse practitioner standards for practice, as published on the web
- * page below (fetched 2026-12-12, "Page reviewed 11/09/2025"). The names are
- * copied from that page's headings, not written from memory.
- *
- * verifiedOn stays null until Jason confirms the wording against the PDF.
- * Until then the picker says the wording is not yet verified.
+ * page below ("Page reviewed 11/09/2025"). The names are copied from that
+ * page's headings, not written from memory, and Jason checked them against
+ * the live page on 2026-12-12.
  *
  * Keys are stored in case_entries.standards: never change or reuse a key.
  * If the NMBA replaces the standards, add new keys rather than renaming.
  */
 export const NP_STANDARDS_SOURCE: { sourceUrl: string; verifiedOn: string | null } = {
-  sourceUrl: 'https://www.nursingmidwiferyboard.gov.au/Codes-Guidelines-Statements/Professional-standards/nurse-practitioner-standards-of-practice.aspx',
-  verifiedOn: null,
+  sourceUrl: 'https://www.nursingmidwiferyboard.gov.au/Codes-Guidelines-Statements/Professional-standards/nurse-practitioner-standards-of-practice',
+  verifiedOn: '2026-12-12',
 };
 
 export interface NpStandard {
@@ -220,8 +218,6 @@ export const NP_STANDARDS: readonly NpStandard[] = [
   { key: 'np_std_3', shortLabel: 'Standard 3', name: 'Prescribes and implements therapeutic interventions' },
   { key: 'np_std_4', shortLabel: 'Standard 4', name: 'Supports health systems' },
 ];
-
-export const NP_STANDARDS_NOT_VERIFIED = 'Standard wording not yet verified against the NMBA document';
 
 export function isNpStandardKey(value: unknown): value is string {
   return typeof value === 'string' && NP_STANDARDS.some(s => s.key === value);

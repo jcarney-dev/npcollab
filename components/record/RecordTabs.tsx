@@ -9,6 +9,8 @@ const TABS = [
   { href: '/record',     label: 'Overview', match: (p: string) => p === '/record' },
   { href: '/record/cpd', label: 'CPD',      match: (p: string) => p === '/record/cpd' || p.startsWith('/record/cpd/') },
   { href: '/record/practice', label: 'Practice', match: (p: string) => p === '/record/practice' || p.startsWith('/record/practice/') },
+  { href: '/record/cases', label: 'Case log', match: (p: string) => p === '/record/cases' || p.startsWith('/record/cases/') },
+  { href: '/record/cv',    label: 'CV',       match: (p: string) => p === '/record/cv' },
 ];
 
 export default function RecordTabs() {
