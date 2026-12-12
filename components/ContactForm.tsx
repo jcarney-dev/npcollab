@@ -100,8 +100,8 @@ export default function ContactForm({ source, turnstileSiteKey }: Props) {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '16px' }}>
         <div>
-          <label style={labelStyle}>Name *</label>
-          <input
+          <label htmlFor="contact-name" style={labelStyle}>Name *</label>
+          <input id="contact-name"
             style={inputStyle}
             value={form.name}
             onChange={e => set('name', e.target.value)}
@@ -111,8 +111,8 @@ export default function ContactForm({ source, turnstileSiteKey }: Props) {
           />
         </div>
         <div>
-          <label style={labelStyle}>Email *</label>
-          <input
+          <label htmlFor="contact-email" style={labelStyle}>Email *</label>
+          <input id="contact-email"
             type="email"
             style={inputStyle}
             value={form.email}
@@ -125,8 +125,8 @@ export default function ContactForm({ source, turnstileSiteKey }: Props) {
       </div>
 
       <div>
-        <label style={labelStyle}>Subject *</label>
-        <select
+        <label htmlFor="contact-subject" style={labelStyle}>Subject *</label>
+        <select id="contact-subject"
           style={inputStyle}
           value={form.subject}
           onChange={e => set('subject', e.target.value)}
@@ -139,8 +139,8 @@ export default function ContactForm({ source, turnstileSiteKey }: Props) {
       </div>
 
       <div>
-        <label style={labelStyle}>Message *</label>
-        <textarea
+        <label htmlFor="contact-message" style={labelStyle}>Message *</label>
+        <textarea id="contact-message"
           style={{ ...inputStyle, minHeight: '130px', resize: 'vertical' }}
           value={form.message}
           onChange={e => set('message', e.target.value)}

@@ -18,7 +18,7 @@ export default async function Level3ProcedurePage({ params }: Props) {
       <div className="page-header">
         <div className="label">Streams / Emergency / Level 3</div>
         <h1>{proc.name}</h1>
-        <p style={{ margin: 0, color: 'rgba(255,255,255,0.75)', fontSize: '15px' }}>
+        <p style={{ margin: 0, fontSize: '15px' }}>
           {proc.description}
         </p>
       </div>

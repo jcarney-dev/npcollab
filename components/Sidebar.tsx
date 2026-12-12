@@ -648,7 +648,7 @@ export default function Sidebar({ isOpen, onClose, sponsor, adPreviewMode = fals
                   border: 'none',
                   cursor: 'pointer',
                   textAlign: 'left',
-                  color: 'rgba(255,255,255,0.4)',
+                  color: 'rgba(255,255,255,0.55)',
                 }}
               >
                 <span className="nav-icon" aria-hidden="true">🚪</span>
@@ -673,8 +673,8 @@ export default function Sidebar({ isOpen, onClose, sponsor, adPreviewMode = fals
             alignItems: 'center',
             gap: '8px',
             padding: '8px 16px',
-            fontSize: '11px',
-            color: 'rgba(255,255,255,0.3)',
+            fontSize: '12px',
+            color: 'rgba(255,255,255,0.55)',
             textDecoration: 'none',
             letterSpacing: '0.04em',
             transition: 'color 0.15s',

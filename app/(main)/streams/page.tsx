@@ -10,7 +10,7 @@ export default function StreamsPage() {
       <div className="page-header">
         <div className="label">Streams</div>
         <h1>Clinical Streams</h1>
-        <p style={{ margin: 0, color: 'rgba(255,255,255,0.75)', fontSize: '15px' }}>
+        <p style={{ margin: 0, fontSize: '15px' }}>
           Structured learning pathways with skills, procedures, and clinical assessments
         </p>
       </div>

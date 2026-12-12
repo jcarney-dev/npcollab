@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useId, isValidElement, cloneElement, type ReactElement } from 'react';
 import dynamic from 'next/dynamic';
 
 const ScopeDownloadButton = dynamic(() => import('./ScopeDownloadButton'), { ssr: false, loading: () => (
@@ -228,11 +228,19 @@ const sectionBox: React.CSSProperties = {
 };
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+  // Ties the visible label to a single native control (input, select, textarea)
+  // so screen readers announce it. Anything else is left as it was.
+  const id = useId();
+  const control = isValidElement<{ id?: string }>(children)
+    && typeof children.type === 'string'
+    && ['input', 'select', 'textarea'].includes(children.type)
+    && !children.props.id;
+  const content = control ? cloneElement(children as ReactElement<{ id?: string }>, { id }) : children;
   return (
     <div style={{ marginBottom: '18px' }}>
-      {label && <label style={labelStyle}>{label}</label>}
+      {label && <label htmlFor={control ? id : undefined} style={labelStyle}>{label}</label>}
       {hint && <p style={{ margin: '0 0 6px', fontSize: '0.8rem', color: 'var(--text-muted)' }}>{hint}</p>}
-      {children}
+      {content}
     </div>
   );
 }

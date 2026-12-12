@@ -17,7 +17,7 @@ export default function KnowledgeBasePage() {
       <div className="page-header">
         <div className="label">Streams / Emergency / Knowledge Base</div>
         <h1>Emergency Knowledge Base</h1>
-        <p style={{ margin: 0, color: 'rgba(255,255,255,0.75)', fontSize: '15px' }}>
+        <p style={{ margin: 0, fontSize: '15px' }}>
           System-by-system clinical reference for Emergency Nurse Practitioners
         </p>
       </div>

@@ -137,22 +137,22 @@ export default function SubmitCourseForm({ turnstileSiteKey }: Props) {
 
             {/* Course details */}
             <div>
-              <label style={ls}>Course Name <span style={{ color: 'var(--error)' }}>*</span></label>
-              <input style={fs} value={form.courseName}
+              <label htmlFor="course-courseName" style={ls}>Course Name <span style={{ color: 'var(--error)' }}>*</span></label>
+              <input id="course-courseName" style={fs} value={form.courseName}
                 onChange={e => setForm(f => ({ ...f, courseName: e.target.value }))}
                 placeholder="e.g. Advanced NP Clinical Skills Workshop" required />
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
               <div>
-                <label style={ls}>Provider / Organisation <span style={{ color: 'var(--error)' }}>*</span></label>
-                <input style={fs} value={form.providerName}
+                <label htmlFor="course-providerName" style={ls}>Provider / Organisation <span style={{ color: 'var(--error)' }}>*</span></label>
+                <input id="course-providerName" style={fs} value={form.providerName}
                   onChange={e => setForm(f => ({ ...f, providerName: e.target.value }))}
                   placeholder="e.g. ACNP, University of Newcastle" required />
               </div>
               <div>
-                <label style={ls}>Provider Email</label>
-                <input style={fs} type="email" value={form.providerEmail}
+                <label htmlFor="course-providerEmail" style={ls}>Provider Email</label>
+                <input id="course-providerEmail" style={fs} type="email" value={form.providerEmail}
                   onChange={e => setForm(f => ({ ...f, providerEmail: e.target.value }))}
                   placeholder="events@provider.com.au" />
               </div>
@@ -160,23 +160,23 @@ export default function SubmitCourseForm({ turnstileSiteKey }: Props) {
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
               <div>
-                <label style={ls}>Course Type <span style={{ color: 'var(--error)' }}>*</span></label>
-                <select style={fs} value={form.courseType}
+                <label htmlFor="course-courseType" style={ls}>Course Type <span style={{ color: 'var(--error)' }}>*</span></label>
+                <select id="course-courseType" style={fs} value={form.courseType}
                   onChange={e => setForm(f => ({ ...f, courseType: e.target.value }))}>
                   {COURSE_TYPES.map(t => <option key={t} value={t}>{TYPE_LABEL[t]}</option>)}
                 </select>
               </div>
               <div>
-                <label style={ls}>Specialty / Area</label>
-                <input style={fs} value={form.specialty}
+                <label htmlFor="course-specialty" style={ls}>Specialty / Area</label>
+                <input id="course-specialty" style={fs} value={form.specialty}
                   onChange={e => setForm(f => ({ ...f, specialty: e.target.value }))}
                   placeholder="e.g. Cardiology, Emergency, General" />
               </div>
             </div>
 
             <div>
-              <label style={ls}>Description <span style={{ color: 'var(--error)' }}>*</span></label>
-              <textarea style={{ ...fs, resize: 'vertical' }} rows={5}
+              <label htmlFor="course-description" style={ls}>Description <span style={{ color: 'var(--error)' }}>*</span></label>
+              <textarea id="course-description" style={{ ...fs, resize: 'vertical' }} rows={5}
                 value={form.description}
                 onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
                 placeholder="Describe what the course covers, who it's for, and what attendees will learn…"
@@ -186,43 +186,43 @@ export default function SubmitCourseForm({ turnstileSiteKey }: Props) {
             {/* Dates */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
               <div>
-                <label style={ls}>Start Date <span style={{ color: 'var(--error)' }}>*</span></label>
-                <input style={fs} type="date" value={form.dateStart}
+                <label htmlFor="course-dateStart" style={ls}>Start Date <span style={{ color: 'var(--error)' }}>*</span></label>
+                <input id="course-dateStart" style={fs} type="date" value={form.dateStart}
                   onChange={e => setForm(f => ({ ...f, dateStart: e.target.value }))} required />
               </div>
               <div>
-                <label style={ls}>End Date (if multi-day)</label>
-                <input style={fs} type="date" value={form.dateEnd}
+                <label htmlFor="course-dateEnd" style={ls}>End Date (if multi-day)</label>
+                <input id="course-dateEnd" style={fs} type="date" value={form.dateEnd}
                   onChange={e => setForm(f => ({ ...f, dateEnd: e.target.value }))} />
               </div>
             </div>
 
             {/* Location, cost, CPD */}
             <div>
-              <label style={ls}>Location <span style={{ color: 'var(--error)' }}>*</span></label>
-              <input style={fs} value={form.location}
+              <label htmlFor="course-location" style={ls}>Location <span style={{ color: 'var(--error)' }}>*</span></label>
+              <input id="course-location" style={fs} value={form.location}
                 onChange={e => setForm(f => ({ ...f, location: e.target.value }))}
                 placeholder="e.g. Sydney CBD / Online / Newcastle NSW" required />
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
               <div>
-                <label style={ls}>Cost</label>
-                <input style={fs} value={form.cost}
+                <label htmlFor="course-cost" style={ls}>Cost</label>
+                <input id="course-cost" style={fs} value={form.cost}
                   onChange={e => setForm(f => ({ ...f, cost: e.target.value }))}
                   placeholder="e.g. Free, $250, $150 members" />
               </div>
               <div>
-                <label style={ls}>CPD Hours</label>
-                <input style={fs} value={form.cpdHours}
+                <label htmlFor="course-cpdHours" style={ls}>CPD Hours</label>
+                <input id="course-cpdHours" style={fs} value={form.cpdHours}
                   onChange={e => setForm(f => ({ ...f, cpdHours: e.target.value }))}
                   placeholder="e.g. 6, 20, 2.5" />
               </div>
             </div>
 
             <div>
-              <label style={ls}>Registration URL <span style={{ color: 'var(--error)' }}>*</span></label>
-              <input style={fs} type="url" value={form.registrationUrl}
+              <label htmlFor="course-registrationUrl" style={ls}>Registration URL <span style={{ color: 'var(--error)' }}>*</span></label>
+              <input id="course-registrationUrl" style={fs} type="url" value={form.registrationUrl}
                 onChange={e => setForm(f => ({ ...f, registrationUrl: e.target.value }))}
                 placeholder="https://www.provider.com.au/register" required />
             </div>
@@ -230,14 +230,14 @@ export default function SubmitCourseForm({ turnstileSiteKey }: Props) {
             {/* Submitter */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
               <div>
-                <label style={ls}>Your name</label>
-                <input style={fs} value={form.submitterName}
+                <label htmlFor="course-submitterName" style={ls}>Your name</label>
+                <input id="course-submitterName" style={fs} value={form.submitterName}
                   onChange={e => setForm(f => ({ ...f, submitterName: e.target.value }))}
                   placeholder="Jane Smith" />
               </div>
               <div>
-                <label style={ls}>Your email</label>
-                <input style={fs} type="email" value={form.submitterEmail}
+                <label htmlFor="course-submitterEmail" style={ls}>Your email</label>
+                <input id="course-submitterEmail" style={fs} type="email" value={form.submitterEmail}
                   onChange={e => setForm(f => ({ ...f, submitterEmail: e.target.value }))}
                   placeholder="jane@example.com" />
               </div>

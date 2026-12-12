@@ -129,7 +129,7 @@ export default function Level2Page() {
       <div className="page-header">
         <div className="label">Streams / Emergency / Level 2</div>
         <h1>Level 2 — Intermediate Procedures</h1>
-        <p style={{ margin: 0, color: 'rgba(255,255,255,0.75)', fontSize: '15px' }}>
+        <p style={{ margin: 0, fontSize: '15px' }}>
           Procedures requiring supervised practice and local credentialing
         </p>
       </div>

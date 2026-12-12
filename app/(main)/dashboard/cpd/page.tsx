@@ -144,11 +144,11 @@ export default async function CpdRecordPage({
 
         {/* Date filter */}
         <form method="GET" action="/dashboard/cpd" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '20px', padding: '14px 18px', background: 'var(--off-white)', border: '1px solid var(--border)', borderRadius: '8px' }}>
-          <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--navy)', whiteSpace: 'nowrap' }}>Filter by date:</span>
+          <span id="cpd-filter-label" style={{ fontSize: '13px', fontWeight: 600, color: 'var(--navy)', whiteSpace: 'nowrap' }}>Filter by date:</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-            <input type="date" name="from" defaultValue={params.from || ''} style={{ fontSize: '13px', padding: '6px 10px', border: '1px solid var(--border)', borderRadius: '6px', color: 'var(--text)', background: '#fff' }} />
-            <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>to</span>
-            <input type="date" name="to" defaultValue={params.to || ''} style={{ fontSize: '13px', padding: '6px 10px', border: '1px solid var(--border)', borderRadius: '6px', color: 'var(--text)', background: '#fff' }} />
+            <input type="date" name="from" aria-labelledby="cpd-filter-label" defaultValue={params.from || ''} style={{ fontSize: '13px', padding: '6px 10px', border: '1px solid var(--border)', borderRadius: '6px', color: 'var(--text)', background: '#fff' }} />
+            <span id="cpd-filter-to" style={{ fontSize: '13px', color: 'var(--text-muted)' }}>to</span>
+            <input type="date" name="to" aria-labelledby="cpd-filter-label cpd-filter-to" defaultValue={params.to || ''} style={{ fontSize: '13px', padding: '6px 10px', border: '1px solid var(--border)', borderRadius: '6px', color: 'var(--text)', background: '#fff' }} />
           </div>
           <div style={{ display: 'flex', gap: '8px' }}>
             <button type="submit" style={{ padding: '6px 14px', background: 'var(--navy)', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>Apply</button>

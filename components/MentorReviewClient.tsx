@@ -187,21 +187,22 @@ export default function MentorReviewClient({
             {isMiniCEX ? (
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 16px', marginBottom: '16px' }}>
                 <div>
-                  <label style={labelStyle}>Observation Time (mins)</label>
-                  <input style={inputStyle} type="number" min="0" value={(assessor.observationTime as string) || ''} onChange={e => setAssessor(d => ({ ...d, observationTime: e.target.value }))} />
+                  <label htmlFor="review-observationTime" style={labelStyle}>Observation Time (mins)</label>
+                  <input id="review-observationTime" style={inputStyle} type="number" min="0" value={(assessor.observationTime as string) || ''} onChange={e => setAssessor(d => ({ ...d, observationTime: e.target.value }))} />
                 </div>
                 <div>
-                  <label style={labelStyle}>Feedback Time (mins)</label>
-                  <input style={inputStyle} type="number" min="0" value={(assessor.feedbackTime as string) || ''} onChange={e => setAssessor(d => ({ ...d, feedbackTime: e.target.value }))} />
+                  <label htmlFor="review-feedbackTime" style={labelStyle}>Feedback Time (mins)</label>
+                  <input id="review-feedbackTime" style={inputStyle} type="number" min="0" value={(assessor.feedbackTime as string) || ''} onChange={e => setAssessor(d => ({ ...d, feedbackTime: e.target.value }))} />
                 </div>
               </div>
             ) : null}
 
             <div style={{ marginBottom: '16px' }}>
-              <label style={labelStyle}>
+              <label htmlFor="review-comments" style={labelStyle}>
                 {isMiniCEX ? 'Observations & Agreed Action Plan' : 'Assessor Comments'}
               </label>
               <textarea
+                id="review-comments"
                 style={{ ...inputStyle, minHeight: '80px', resize: 'vertical' }}
                 value={(assessor[isMiniCEX ? 'observedActionPlan' : 'assessorComments'] as string) || ''}
                 onChange={e => setAssessor(d => ({ ...d, [isMiniCEX ? 'observedActionPlan' : 'assessorComments']: e.target.value }))}
@@ -211,8 +212,8 @@ export default function MentorReviewClient({
 
             {!isMiniCEX && (
               <div style={{ marginBottom: '16px' }}>
-                <label style={labelStyle}>Agreed Action Plan</label>
-                <textarea
+                <label htmlFor="review-agreedActionPlan" style={labelStyle}>Agreed Action Plan</label>
+                <textarea id="review-agreedActionPlan"
                   style={{ ...inputStyle, minHeight: '60px', resize: 'vertical' }}
                   value={(assessor.agreedActionPlan as string) || ''}
                   onChange={e => setAssessor(d => ({ ...d, agreedActionPlan: e.target.value }))}
@@ -223,8 +224,9 @@ export default function MentorReviewClient({
 
             <div style={{ borderTop: '1px solid #EEF0F4', paddingTop: '20px', marginTop: '4px' }}>
               <div style={{ marginBottom: '14px' }}>
-                <label style={labelStyle}>Your Full Name</label>
+                <label htmlFor="review-mentorName" style={labelStyle}>Your Full Name</label>
                 <input
+                  id="review-mentorName"
                   style={inputStyle}
                   value={mentorName}
                   onChange={e => setMentorName(e.target.value)}

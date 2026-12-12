@@ -18,7 +18,7 @@ export default async function DOPSPage({ params }: Props) {
       <div className="page-header">
         <div className="label">Streams / Emergency / Level 1 / {proc.name}</div>
         <h1>DOPS Assessment</h1>
-        <p style={{ margin: 0, color: 'rgba(255,255,255,0.75)', fontSize: '15px' }}>
+        <p style={{ margin: 0, fontSize: '15px' }}>
           Directly Observed Procedural Skills — {proc.name}
         </p>
       </div>

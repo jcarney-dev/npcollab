@@ -218,8 +218,8 @@ export default function RequestAccessForm({ turnstileSiteKey }: Props) {
                 {/* Name + Email */}
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
                   <div>
-                    <label style={ls}>Full name <span style={{ color: 'var(--error)' }}>*</span></label>
-                    <input
+                    <label htmlFor="request-name" style={ls}>Full name <span style={{ color: 'var(--error)' }}>*</span></label>
+                    <input id="request-name"
                       style={fs}
                       value={form.name}
                       onChange={e => set('name', e.target.value)}
@@ -231,8 +231,8 @@ export default function RequestAccessForm({ turnstileSiteKey }: Props) {
                     />
                   </div>
                   <div>
-                    <label style={ls}>Email address <span style={{ color: 'var(--error)' }}>*</span></label>
-                    <input
+                    <label htmlFor="request-email" style={ls}>Email address <span style={{ color: 'var(--error)' }}>*</span></label>
+                    <input id="request-email"
                       style={fs}
                       type="email"
                       value={form.email}
@@ -248,8 +248,8 @@ export default function RequestAccessForm({ turnstileSiteKey }: Props) {
                 {/* State + Endorsement */}
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
                   <div>
-                    <label style={ls}>State <span style={{ color: 'var(--error)' }}>*</span></label>
-                    <select
+                    <label htmlFor="request-state" style={ls}>State <span style={{ color: 'var(--error)' }}>*</span></label>
+                    <select id="request-state"
                       style={fs}
                       value={form.state}
                       onChange={e => set('state', e.target.value)}
@@ -262,8 +262,8 @@ export default function RequestAccessForm({ turnstileSiteKey }: Props) {
                     </select>
                   </div>
                   <div>
-                    <label style={ls}>NP Endorsement Type <span style={{ color: 'var(--error)' }}>*</span></label>
-                    <select
+                    <label htmlFor="request-npEndorsement" style={ls}>NP Endorsement Type <span style={{ color: 'var(--error)' }}>*</span></label>
+                    <select id="request-npEndorsement"
                       style={fs}
                       value={form.npEndorsement}
                       onChange={e => set('npEndorsement', e.target.value)}
@@ -280,8 +280,8 @@ export default function RequestAccessForm({ turnstileSiteKey }: Props) {
                 {/* Employer + Specialty */}
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
                   <div>
-                    <label style={ls}>Employer <span style={{ color: 'var(--text-muted)', fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>(optional)</span></label>
-                    <input
+                    <label htmlFor="request-employer" style={ls}>Employer <span style={{ color: 'var(--text-muted)', fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>(optional)</span></label>
+                    <input id="request-employer"
                       style={fs}
                       value={form.employer}
                       onChange={e => set('employer', e.target.value)}
@@ -291,8 +291,8 @@ export default function RequestAccessForm({ turnstileSiteKey }: Props) {
                     />
                   </div>
                   <div>
-                    <label style={ls}>Specialty Area <span style={{ color: 'var(--text-muted)', fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>(optional)</span></label>
-                    <input
+                    <label htmlFor="request-specialtyArea" style={ls}>Specialty Area <span style={{ color: 'var(--text-muted)', fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>(optional)</span></label>
+                    <input id="request-specialtyArea"
                       style={fs}
                       value={form.specialtyArea}
                       onChange={e => set('specialtyArea', e.target.value)}
@@ -305,8 +305,8 @@ export default function RequestAccessForm({ turnstileSiteKey }: Props) {
 
                 {/* Current Role */}
                 <div>
-                  <label style={ls}>Current Role <span style={{ color: 'var(--text-muted)', fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>(optional)</span></label>
-                  <input
+                  <label htmlFor="request-currentRole" style={ls}>Current Role <span style={{ color: 'var(--text-muted)', fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>(optional)</span></label>
+                  <input id="request-currentRole"
                     style={fs}
                     value={form.currentRole}
                     onChange={e => set('currentRole', e.target.value)}
@@ -318,8 +318,8 @@ export default function RequestAccessForm({ turnstileSiteKey }: Props) {
 
                 {/* Statement */}
                 <div>
-                  <label style={ls}>Why do you want to join NPCollab? <span style={{ color: 'var(--text-muted)', fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>(optional)</span></label>
-                  <textarea
+                  <label htmlFor="request-statement" style={ls}>Why do you want to join NPCollab? <span style={{ color: 'var(--text-muted)', fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>(optional)</span></label>
+                  <textarea id="request-statement"
                     style={{ ...fs, resize: 'vertical' }}
                     rows={4}
                     value={form.statement}
