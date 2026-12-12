@@ -177,7 +177,8 @@ export async function renderCvReport({ memberName, selection, data, generatedOn 
               cases.map(e => (
                 <View key={e.id} style={styles.caseBlock} wrap={selection.caseText}>
                   <Text style={styles.caseTitle}>{e.title}</Text>
-                  <Text style={styles.caseMeta}>{formatIsoDate(e.entryDate)}{e.setting ? ` · ${e.setting}` : ''}</Text>
+                  {/* Setting is part of the entry text: only with full text ticked. */}
+                  <Text style={styles.caseMeta}>{formatIsoDate(e.entryDate)}{selection.caseText && e.setting ? ` · ${e.setting}` : ''}</Text>
                   <Text style={styles.caseMeta}>{e.standards.map(npStandardLabel).join('; ')}</Text>
                   {selection.caseText && e.summary ? (<><Text style={styles.label}>Summary</Text><Text style={styles.body}>{e.summary}</Text></>) : null}
                   {selection.caseText && e.reflection ? (<><Text style={styles.label}>Reflection</Text><Text style={styles.body}>{e.reflection}</Text></>) : null}
