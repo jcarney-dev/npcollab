@@ -120,6 +120,27 @@ test('switch on, space host: API routes, Next.js internals and files are served 
   }
 });
 
+test('switch on: doubled slashes and backslashes can never produce a //host Location', () => {
+  const on = (h: string, p: string) => routeForHost(h, p, '', true);
+  assert.deepEqual(on('record.npcollab.com', '/record//evil.com/x'), { action: 'redirect', url: 'https://record.npcollab.com/evil.com/x' });
+  assert.deepEqual(on('record.npcollab.com', '/record/\\evil.com/x'), { action: 'redirect', url: 'https://record.npcollab.com/evil.com/x' });
+  assert.deepEqual(on('record.npcollab.com', '/record//evil'), { action: 'redirect', url: 'https://record.npcollab.com/evil' });
+  assert.deepEqual(on('npcollab.com', '/record//evil.com/x'), { action: 'redirect', url: 'https://record.npcollab.com/evil.com/x' });
+  assert.deepEqual(on('npcollab.com', '/connect///evil'), { action: 'redirect', url: 'https://connect.npcollab.com/evil' });
+  assert.deepEqual(on('learn.npcollab.com', '//evil.com/x'), { action: 'redirect', url: 'https://npcollab.com/evil.com/x' });
+  assert.deepEqual(on('record.npcollab.com', '//admin'), { action: 'redirect', url: 'https://npcollab.com/admin' });
+  for (const h of ['npcollab.com', 'record.npcollab.com', 'learn.npcollab.com', 'record.localhost:3000']) {
+    for (const p of ['//evil.com', '/record//evil.com/x', '/connect/\\evil/x', '///x', '/events//\\evil']) {
+      const r = on(h, p);
+      if (r.action === 'redirect') {
+        const u = new URL(r.url);
+        assert.ok(!u.pathname.startsWith('//'), `${h}${p} → ${r.url}`);
+        assert.ok(u.hostname === 'npcollab.com' || u.hostname.endsWith('.npcollab.com') || u.hostname.endsWith('localhost'), `${h}${p} → ${r.url}`);
+      }
+    }
+  }
+});
+
 test('switch on: learn. redirects to the main host, keeping the path', () => {
   assert.deepEqual(routeForHost('learn.npcollab.com', '/modules/cardiac', '?q=1', true), { action: 'redirect', url: 'https://npcollab.com/modules/cardiac?q=1' });
   assert.deepEqual(routeForHost('learn.localhost:3000', '/', '', true), { action: 'redirect', url: 'http://localhost:3000/' });
@@ -293,11 +314,14 @@ test('safeRedirect: our hosts only, and only with the switch on', async () => {
 
 // ── CSP ──────────────────────────────────────────────────────────────────────
 
-test('CSP defaults to report-only and carries the nonce', () => {
-  assert.equal(cspMode({}), 'report-only');
+test('CSP is off unless the switch is on or CSP_MODE says otherwise, and carries the nonce', () => {
+  assert.equal(cspMode({}), 'off');
+  assert.equal(cspMode({ SUBDOMAINS_ENABLED: 'true' }), 'report-only');
+  assert.equal(cspMode({ SUBDOMAINS_ENABLED: 'true', CSP_MODE: 'off' }), 'off');
+  assert.equal(cspMode({ CSP_MODE: 'report-only' }), 'report-only');
   assert.equal(cspMode({ CSP_MODE: 'enforce' }), 'enforce');
   assert.equal(cspMode({ CSP_MODE: 'off' }), 'off');
-  assert.equal(cspMode({ CSP_MODE: 'nonsense' }), 'report-only');
+  assert.equal(cspMode({ CSP_MODE: 'nonsense' }), 'off');
   assert.equal(cspHeaderName('enforce'), 'Content-Security-Policy');
   assert.equal(cspHeaderName('report-only'), 'Content-Security-Policy-Report-Only');
   const csp = buildCsp({ nonce: 'abc', host: 'record.npcollab.com', dev: false });

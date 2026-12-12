@@ -3,22 +3,33 @@
 // header and adds it to its own scripts).
 //
 // CSP_MODE (server-side env var):
-//   report-only (default)  send Content-Security-Policy-Report-Only: the
-//                          browser reports problems in the console but
-//                          blocks nothing
-//   enforce                send Content-Security-Policy: violations are blocked
-//   off                    no CSP header at all
+//   report-only  send Content-Security-Policy-Report-Only: the browser
+//                reports problems in the console but blocks nothing
+//   enforce      send Content-Security-Policy: violations are blocked
+//   off          no CSP header at all
+// Unset: report-only when SUBDOMAINS_ENABLED is on, otherwise off, so with
+// neither variable set the site is served exactly as before Stage 3.
 //
+// The standard security headers in next.config.ts follow the same switch:
+// sent whenever the CSP is not off.
+//
+// Both are read at build time as well (next.config.ts headers, and whether
+// the root layout reads the nonce), so change them with a redeploy.
 // Pure: no Next.js imports.
 
-import { SPACE_SITES, siteOrigins, classifyHost } from './hosts';
+import { SPACE_SITES, siteOrigins, classifyHost, subdomainsEnabled } from './hosts';
 
 export type CspMode = 'enforce' | 'report-only' | 'off';
 
 export function cspMode(env: Record<string, string | undefined> = process.env): CspMode {
   const v = env.CSP_MODE?.trim().toLowerCase();
-  if (v === 'enforce' || v === 'off') return v;
-  return 'report-only';
+  if (v === 'enforce' || v === 'report-only' || v === 'off') return v;
+  return subdomainsEnabled(env) ? 'report-only' : 'off';
+}
+
+/** Standard security headers (next.config.ts) go out whenever the CSP is on. */
+export function securityHeadersEnabled(env: Record<string, string | undefined> = process.env): boolean {
+  return cspMode(env) !== 'off';
 }
 
 export function cspHeaderName(mode: CspMode): string {

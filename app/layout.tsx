@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Script from 'next/script';
 import { headers } from 'next/headers';
+import { cspMode } from '@/lib/csp';
 import './globals.css';
 
 const SITE_URL = 'https://npcollab.com';
@@ -85,8 +86,10 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
   // Per-request CSP nonce from proxy.ts (lib/csp.ts). Next.js adds it to its
-  // own scripts; third-party <Script> tags need it passed in.
-  const nonce = (await headers()).get('x-nonce') ?? undefined;
+  // own scripts; third-party <Script> tags need it passed in. Reading it makes
+  // every page render per request, so it is only read while the CSP is on;
+  // with the CSP off, static pages stay static, as before.
+  const nonce = cspMode() === 'off' ? undefined : ((await headers()).get('x-nonce') ?? undefined);
 
   return (
     <html lang="en" data-scroll-behavior="smooth">

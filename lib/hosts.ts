@@ -236,15 +236,26 @@ export function isSharedPath(pathname: string): boolean {
   );
 }
 
+/**
+ * Backslashes become slashes and runs of slashes collapse to one, so a path
+ * like "/record//evil.com" can never become a "//evil.com" Location (which
+ * a browser would treat as another site). Used for every rewrite and redirect.
+ */
+export function cleanPath(pathname: string): string {
+  return pathname.replace(/\\/g, '/').replace(/\/{2,}/g, '/') || '/';
+}
+
 export function routeForHost(
   rawHost: string | null | undefined,
-  pathname: string,
+  rawPathname: string,
   search: string,
   enabled: boolean,
 ): HostRoute {
-  if (!enabled) return { action: 'pass', path: pathname };
+  if (!enabled) return { action: 'pass', path: rawPathname };
   const info = classifyHost(rawHost);
-  if (!info.family) return { action: 'pass', path: pathname };
+  if (!info.family) return { action: 'pass', path: rawPathname };
+
+  const pathname = cleanPath(rawPathname);
 
   const origins = siteOrigins(info.family);
   const seg = firstSegment(pathname);

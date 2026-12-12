@@ -155,7 +155,14 @@ test('on: no upgrade on localhost, previews or space hosts, or for a bad token',
 
 // ── CSP ──────────────────────────────────────────────────────────────────────
 
-test('CSP: report-only by default with a fresh nonce per request; off sends none', async () => {
+test('CSP: none with nothing set (as before Stage 3)', async () => {
+  const res = await proxy(request('http://localhost:3000/'));
+  assert.equal(res.headers.get('content-security-policy'), null);
+  assert.equal(res.headers.get('content-security-policy-report-only'), null);
+});
+
+test('CSP: report-only with the switch on, a fresh nonce per request; enforce and off on request', async () => {
+  process.env.SUBDOMAINS_ENABLED = 'true';
   const a = await proxy(request('http://localhost:3000/'));
   const b = await proxy(request('http://localhost:3000/'));
   const ca = a.headers.get('content-security-policy-report-only')!;

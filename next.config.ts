@@ -1,7 +1,10 @@
 import type { NextConfig } from 'next';
+import { securityHeadersEnabled } from './lib/csp';
 
-// Standard security headers for every host. The Content Security Policy is
-// set per request in proxy.ts, because it carries a fresh nonce (lib/csp.ts).
+// Standard security headers for every host, sent whenever the CSP is on (see
+// lib/csp.ts: off unless SUBDOMAINS_ENABLED or CSP_MODE says otherwise). The
+// Content Security Policy itself is set per request in proxy.ts, because it
+// carries a fresh nonce.
 const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
@@ -15,7 +18,7 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_TURNSTILE_SITE_KEY: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
   },
   async headers() {
-    return [{ source: '/:path*', headers: securityHeaders }];
+    return securityHeadersEnabled() ? [{ source: '/:path*', headers: securityHeaders }] : [];
   },
 };
 
