@@ -108,6 +108,7 @@ function expireBadSession(res: NextResponse, host: string | null): NextResponse 
  * Returns a redirect, or null to let the request through.
  */
 async function gate(req: NextRequest, path: string, urls: GateUrls, host: string | null): Promise<NextResponse | null> {
+  const go = (url: URL) => redirectTo(url, host);
   // Always allow public routes through
   if (isPublic(path)) return null;
 
@@ -115,28 +116,53 @@ async function gate(req: NextRequest, path: string, urls: GateUrls, host: string
 
   // ── Admin routes ──────────────────────────────────────────────────────────
   if (requiresAdmin(path)) {
-    if (!token) return NextResponse.redirect(urls.login(true));
+    if (!token) return go(urls.login(true));
 
     const session = await verifySession(token);
-    if (!session) return expireBadSession(NextResponse.redirect(urls.login(false)), host);
+    if (!session) return expireBadSession(go(urls.login(false)), host);
 
-    if (session.role !== 'admin') return NextResponse.redirect(urls.dashboard());
+    if (session.role !== 'admin') return go(urls.dashboard());
 
     return null;
   }
 
   // ── Protected routes ──────────────────────────────────────────────────────
   if (requiresSession(path)) {
-    if (!token) return NextResponse.redirect(urls.login(true));
+    if (!token) return go(urls.login(true));
 
     const session = await verifySession(token);
-    if (!session) return expireBadSession(NextResponse.redirect(urls.login(false)), host);
+    if (!session) return expireBadSession(go(urls.login(false)), host);
 
     // Session is valid at the JWT level — active/approved checks happen in the page
     return null;
   }
 
   return null;
+}
+
+function escapeHtml(s: string): string {
+  return s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+}
+
+/**
+ * Redirect to another host. Local development only: Next.js treats a
+ * Location on http://localhost:<port> as its own origin and makes it
+ * relative, so record.localhost → localhost would redirect to itself. For
+ * that one case (a *.localhost space host sending the browser to the main
+ * localhost) answer with a page that moves on instead. npcollab.com hosts
+ * always get a normal 307.
+ */
+function redirectTo(url: string | URL, host: string | null): NextResponse {
+  const target = new URL(url);
+  const info = classifyHost(host);
+  if (subdomainsEnabled() && info.family && !info.family.production && info.label !== 'main' && target.hostname === 'localhost') {
+    const href = escapeHtml(target.toString());
+    return new NextResponse(
+      `<!doctype html><meta http-equiv="refresh" content="0;url=${href}"><a href="${href}">Continue</a>`,
+      { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } },
+    );
+  }
+  return NextResponse.redirect(target);
 }
 
 // ── Proxy ─────────────────────────────────────────────────────────────────────
@@ -148,7 +174,7 @@ export async function proxy(req: NextRequest) {
   const enabled = subdomainsEnabled();
   const route = routeForHost(host, pathname, search, enabled);
 
-  if (route.action === 'redirect') return NextResponse.redirect(route.url);
+  if (route.action === 'redirect') return redirectTo(route.url, host);
 
   const info = classifyHost(host);
   const onSpaceHost = route.action === 'rewrite' && info.family !== null;

@@ -173,3 +173,20 @@ test('CSP: report-only by default with a fresh nonce per request; off sends none
   assert.equal(o.headers.get('content-security-policy'), null);
   assert.equal(o.headers.get('content-security-policy-report-only'), null);
 });
+
+// ── Local development ────────────────────────────────────────────────────────
+
+test('on, local dev: space host → localhost uses a refresh page (Next.js would make a localhost Location relative)', async () => {
+  process.env.SUBDOMAINS_ENABLED = 'true';
+  const res = await proxy(request('http://record.localhost:3000/modules/cardiac'));
+  assert.equal(res.status, 200);
+  assert.match(await res.text(), /http-equiv="refresh" content="0;url=http:\/\/localhost:3000\/modules\/cardiac"/);
+  // Production hosts always get a real redirect
+  const prod = await proxy(request('https://record.npcollab.com/modules/cardiac'));
+  assert.equal(prod.status, 307);
+});
+
+test('off, local dev: record.localhost gets ordinary redirects, as before', async () => {
+  const res = await proxy(request('http://record.localhost:3000/admin'));
+  assert.equal(res.status, 307);
+});
