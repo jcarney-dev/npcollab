@@ -1,10 +1,12 @@
+import { randomUUID } from 'node:crypto';
 import { db } from '@/lib/db';
 import { jobListings } from '@/lib/schema';
-import { eq } from 'drizzle-orm';
 import Stripe from 'stripe';
 import { NextRequest } from 'next/server';
 import { checkWebUrl } from '@/lib/safe-url';
 import { isSingleEmailAddress } from '@/lib/escape';
+import { logError } from '@/lib/logger';
+import { startJobCheckout, type JobListingInput } from '@/lib/job-checkout';
 
 async function verifyTurnstile(token: string): Promise<boolean> {
   try {
@@ -37,6 +39,12 @@ export async function POST(req: NextRequest) {
   const appUrl = checkWebUrl(applicationUrl, 'Application URL');
   if (!appUrl.ok) return Response.json({ error: appUrl.error }, { status: 400 });
 
+  // Before the CAPTCHA and before anything is written
+  const stripeKey = process.env.STRIPE_SECRET_KEY;
+  if (!stripeKey) {
+    return Response.json({ error: 'Stripe is not configured.' }, { status: 500 });
+  }
+
   // Turnstile verification
   if (!turnstileToken) {
     return Response.json({ error: 'CAPTCHA verification required.' }, { status: 400 });
@@ -46,8 +54,7 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: 'CAPTCHA verification failed. Please try again.' }, { status: 400 });
   }
 
-  // Save listing to DB with status 'pending', payment_status 'unpaid'
-  const [listing] = await db.insert(jobListings).values({
+  const listing: JobListingInput = {
     employerName: employerName.trim(),
     contactEmail: contactEmail.trim(),
     jobTitle: jobTitle.trim(),
@@ -57,48 +64,53 @@ export async function POST(req: NextRequest) {
     description: description.trim(),
     salaryRange: salaryRange?.trim() || null,
     applicationUrl: appUrl.url,
-    status: 'pending',
-    paymentStatus: 'unpaid',
-  }).returning();
-
-  const stripeKey = process.env.STRIPE_SECRET_KEY;
-  if (!stripeKey) {
-    return Response.json({ error: 'Stripe is not configured.' }, { status: 500 });
-  }
+  };
 
   const stripe = new Stripe(stripeKey);
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://npcollab.com.au';
 
-  // Create Stripe checkout session
-  const session = await stripe.checkout.sessions.create({
-    mode: 'payment',
-    payment_method_types: ['card'],
-    line_items: [
-      {
-        price_data: {
-          currency: 'aud',
-          product_data: {
-            name: `NPCollab Job Listing — ${listing.jobTitle}`,
-            description: `30-day job listing at ${listing.employerName}`,
+  // Checkout session first, then one insert with the session id, then the URL:
+  // see lib/job-checkout.ts for why this order can't leave an orphan row.
+  const result = await startJobCheckout(listing, {
+    newId: randomUUID,
+    createCheckoutSession: async (listingId, l) => {
+      const session = await stripe.checkout.sessions.create({
+        mode: 'payment',
+        payment_method_types: ['card'],
+        line_items: [
+          {
+            price_data: {
+              currency: 'aud',
+              product_data: {
+                name: `NPCollab Job Listing — ${l.jobTitle}`,
+                description: `30-day job listing at ${l.employerName}`,
+              },
+              unit_amount: 9900, // $99.00 AUD in cents
+            },
+            quantity: 1,
           },
-          unit_amount: 9900, // $99.00 AUD in cents
+        ],
+        metadata: {
+          listingId,
         },
-        quantity: 1,
-      },
-    ],
-    metadata: {
-      listingId: listing.id,
+        customer_email: l.contactEmail,
+        success_url: `${siteUrl}/community/jobs/success?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${siteUrl}/community/jobs/post?cancelled=1`,
+      });
+      return { id: session.id, url: session.url };
     },
-    customer_email: contactEmail.trim(),
-    success_url: `${siteUrl}/community/jobs/success?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${siteUrl}/community/jobs/post?cancelled=1`,
+    insertListing: async row => {
+      await db.insert(jobListings).values(row);
+    },
+    expireCheckoutSession: async sessionId => {
+      await stripe.checkout.sessions.expire(sessionId);
+    },
   });
 
-  // Update listing with Stripe session ID
-  await db
-    .update(jobListings)
-    .set({ stripeSessionId: session.id })
-    .where(eq(jobListings.id, listing.id));
+  if (!result.ok) {
+    await logError(`[jobs/post] ${result.stage}`, result.cause);
+    return Response.json({ error: result.error }, { status: result.status });
+  }
 
-  return Response.json({ url: session.url });
-}
+  return Response.json({ url: result.url });
+}
