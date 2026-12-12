@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import { previewSpacesUser } from '@/lib/spaces-server';
 import { listPracticeEntriesForExport, logPracticeError, practiceTotalsByCategory } from '@/lib/practice';
-import { practiceCategoryLabel } from '@/lib/practice-shared';
-import { toCsv } from '@/lib/csv';
+import { PRACTICE_HOURS_DECIMALS, practiceCategoryLabel } from '@/lib/practice-shared';
+import { csvHours, toCsv } from '@/lib/csv';
 
 // GET /api/record/practice/export/csv
 // All of the signed-in member's practice entries, with totals by category.
@@ -16,6 +16,8 @@ export async function GET() {
       listPracticeEntriesForExport(user.id),
       practiceTotalsByCategory(user.id),
     ]);
+    // Every hours cell, totals included, in one format: plain, one decimal place.
+    const hours = (value: string) => csvHours(value, PRACTICE_HOURS_DECIMALS);
     const csv = toCsv([
       ['Period start', 'Period end', 'Workplace', 'Role', 'Category', 'Hours', 'Notes'],
       ...entries.map(e => [
@@ -24,13 +26,13 @@ export async function GET() {
         e.workplace,
         e.role,
         practiceCategoryLabel(e.category),
-        e.hours,
+        hours(e.hours),
         e.notes,
       ]),
       [],
-      ['Total', '', '', '', practiceCategoryLabel('general'), totals.general, ''],
-      ['Total', '', '', '', practiceCategoryLabel('advanced'), totals.advanced, ''],
-      ['Total', '', '', '', 'All categories', totals.all, ''],
+      ['Total', '', '', '', practiceCategoryLabel('general'), hours(totals.general), ''],
+      ['Total', '', '', '', practiceCategoryLabel('advanced'), hours(totals.advanced), ''],
+      ['Total', '', '', '', 'All categories', hours(totals.all), ''],
     ]);
 
     return new Response(csv, {

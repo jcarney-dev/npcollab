@@ -86,6 +86,9 @@ export function hoursInWindow(periods: PracticePeriod[], window: { start: string
   return periods.reduce((sum, p) => sum + periodHoursInWindow(p, window), 0);
 }
 
+/** Decimal places stored for practice hours (numeric(7,1)). */
+export const PRACTICE_HOURS_DECIMALS = 1;
+
 /** Hours to one decimal place: 1234.56 -> "1,234.6", 450 -> "450". */
 export function formatPracticeHours(hours: string | number): string {
   const n = typeof hours === 'number' ? hours : Number(hours);

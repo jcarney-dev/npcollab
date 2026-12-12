@@ -8,10 +8,13 @@ import { formatHours } from '@/lib/cpd-shared';
 import { NP_STATUSES, seesEndorsementProgress, type NpStatus } from '@/lib/np-status';
 import { hoursInWindow } from '@/lib/practice-shared';
 import { practicePeriodsEndingFrom, type PracticeWindowRow } from '@/lib/practice';
+import { caseStandardsForYear, logCaseError } from '@/lib/cases';
+import { coverageCounts } from '@/lib/cases-shared';
 import {
   ENDORSEMENT_ADVANCED_HOURS,
   RECENCY_HOURS,
   currentRegistrationYear,
+  npStandardLabel,
   registrationYearLabel,
   registrationYearLongLabel,
   todayIso,
@@ -52,6 +55,18 @@ export default async function RecordPage() {
     loadFailed = true;
     await logCpdError('[record]', err);
   }
+
+  // Case log counts load on their own, so a failure here leaves the CPD and
+  // practice cards in place. Same data and wording as the case log page.
+  let caseRows: { standards: string[] }[] = [];
+  let casesFailed = false;
+  try {
+    caseRows = await caseStandardsForYear(user.id, year);
+  } catch (err) {
+    casesFailed = true;
+    await logCaseError('[record]', err);
+  }
+  const caseCoverage = coverageCounts(caseRows);
 
   const recencyHours = hoursInWindow(periods, recencyWindow);
   const advancedHours = hoursInWindow(periods.filter(p => p.category === 'advanced'), endorsementWindow);
@@ -113,6 +128,43 @@ export default async function RecordPage() {
       {seesEndorsementProgress(npStatus) && (
         <EndorsementCard hours={advancedHours} window={endorsementWindow} />
       )}
+
+      <section className="record-card" aria-labelledby="record-cases-heading">
+        <div className="record-card-head">
+          <div>
+            <h2 id="record-cases-heading" className="record-card-title">
+              Case log this registration year ({registrationYearLabel(year)})
+            </h2>
+            <p className="record-note">{registrationYearLongLabel(year)}</p>
+          </div>
+          <Link href="/record/cases" className="record-link">View case log</Link>
+        </div>
+        {casesFailed ? (
+          <p className="record-alert record-alert--error" role="alert">
+            Your entries couldn’t be loaded. Please refresh the page.
+          </p>
+        ) : (
+          <>
+            <p className="record-note">
+              {caseRows.length} {caseRows.length === 1 ? 'entry' : 'entries'} in this year. An entry
+              mapped to more than one standard is counted under each.
+            </p>
+            <ul className="case-coverage">
+              {caseCoverage.map(row => (
+                <li key={row.key} className="case-coverage-row">
+                  <span className="case-coverage-name">{npStandardLabel(row.key)}</span>
+                  <span className="case-coverage-count">
+                    {row.count} {row.count === 1 ? 'entry' : 'entries'}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="record-fine-print">
+              The counts show what you have logged; they don’t say whether a standard is met.
+            </p>
+          </>
+        )}
+      </section>
 
       <section className="record-card" aria-labelledby="record-latest-heading">
         <div className="record-card-head">
