@@ -3,7 +3,7 @@ import { podcastSubscribers, podcastBroadcasts } from '@/lib/schema';
 import { Resend } from 'resend';
 import { NextRequest } from 'next/server';
 import { requireAdmin } from '@/lib/session';
-import { escapeHtml, headerSafe } from '@/lib/escape';
+import { escapeHtml, headerSafe, isSingleEmailAddress } from '@/lib/escape';
 
 
 const FROM = process.env.RESEND_FROM_EMAIL || 'noreply@contact.npcollab.com.au';
@@ -63,6 +63,12 @@ export async function POST(req: NextRequest) {
   // Send individually to avoid rate limits and to handle failures gracefully
   // For large lists, batching/queueing would be needed — fine for early stage
   for (const subscriber of subscribers) {
+    // Older rows were only checked for an '@': skip anything that isn't one
+    // plain address rather than put it in a To header.
+    if (!isSingleEmailAddress(subscriber.email)) {
+      console.warn('[podcast-broadcast] skipped a subscriber address that is not a single plain email address');
+      continue;
+    }
     try {
       await resend.emails.send({
         from: FROM,

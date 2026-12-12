@@ -6,6 +6,7 @@ import { Resend } from 'resend';
 import { requireAdmin } from '@/lib/session';
 import { checkWebUrl } from '@/lib/safe-url';
 import { jobApprovedEmail, jobClosedEmail } from '@/lib/submission-emails';
+import { isSingleEmailAddress } from '@/lib/escape';
 
 
 const FROM = process.env.RESEND_FROM_EMAIL || 'noreply@contact.npcollab.com.au';
@@ -124,7 +125,8 @@ export async function PUT(req: NextRequest) {
       .returning();
 
     const resendKey = process.env.RESEND_API_KEY;
-    if (resendKey && listing.contactEmail) {
+    // Older rows may hold an address that was never checked: skip, don't send.
+    if (resendKey && isSingleEmailAddress(listing.contactEmail)) {
       try {
         const resend = new Resend(resendKey);
         const email = jobApprovedEmail(listing, expiresAt, process.env.NEXT_PUBLIC_SITE_URL);
@@ -158,7 +160,7 @@ export async function PUT(req: NextRequest) {
       .returning();
 
     // Email employer if they paid
-    if (listing.paymentStatus === 'paid' && listing.contactEmail) {
+    if (listing.paymentStatus === 'paid' && isSingleEmailAddress(listing.contactEmail)) {
       const resendKey = process.env.RESEND_API_KEY;
       if (resendKey) {
         try {

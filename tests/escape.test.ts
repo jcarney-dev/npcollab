@@ -50,7 +50,8 @@ test('headerSafe strips CR and LF from a subject', () => {
   assert.equal(safe, 'Hello Bcc: victim@example.com body');
   assert.equal(headerSafe('a\rb'), 'a b');
   assert.equal(headerSafe('a\nb'), 'a b');
-  assert.equal(headerSafe('a b c\u0085d'), 'a b c d');
+  const LS = String.fromCharCode(0x2028), PS = String.fromCharCode(0x2029), NEL = String.fromCharCode(0x85);
+  assert.equal(headerSafe(`a${LS}b${PS}c${NEL}d`), 'a b c d');
 });
 
 test('headerSafe does not HTML-escape and tolerates null', () => {
@@ -64,6 +65,7 @@ test('headerSafe does not HTML-escape and tolerates null', () => {
 test('isSingleEmailAddress accepts one plain address only', () => {
   assert.equal(isSingleEmailAddress('mentor@health.nsw.gov.au'), true);
   assert.equal(isSingleEmailAddress('first.last+np@example.com'), true);
+  assert.equal(isSingleEmailAddress("o'brien@health.nsw.gov.au"), true);
   assert.equal(isSingleEmailAddress('a@example.com\r\nBcc: b@example.com'), false);
   assert.equal(isSingleEmailAddress('a@example.com, b@example.com'), false);
   assert.equal(isSingleEmailAddress('a@example.com,b@example.com'), false);
@@ -168,4 +170,22 @@ test('sponsor enquiry email escapes every field', () => {
   assert.ok(html.includes('&#39;Contact&#39;'));
   assert.ok(html.includes('Hi &lt;b&gt;there&lt;/b&gt; &amp; welcome'));
   assert.doesNotMatch(subject, /[\r\n]/);
+});
+
+// ── Login email: the escaped link still decodes to the exact URL ─────────────
+
+test('login email escapes the link without changing it', async () => {
+  // lib/login-links imports lib/db, which only needs a connection string to
+  // exist; nothing here connects to a database.
+  process.env.DATABASE_URL ??= 'postgresql://unused:unused@localhost:5432/unused';
+  const { loginEmailHtml } = await import('../lib/login-links');
+  const url = 'https://npcollab.example/auth/verify?token=abc123&redirect=%2Fmodules%2Fknee';
+  const html = loginEmailHtml(`Jo <script>`, url, '123456');
+  const escapedUrl = 'https://npcollab.example/auth/verify?token=abc123&amp;redirect=%2Fmodules%2Fknee';
+  assert.equal(html.split(`href="${escapedUrl}"`).length - 1, 2, 'both links carry the escaped URL');
+  assert.ok(html.includes(`>${escapedUrl}</a>`));
+  assert.ok(!html.includes('<script>'));
+  assert.ok(html.includes('Hi Jo &lt;script&gt;,'));
+  // An HTML parser turns &amp; back into &, so the link a member clicks is unchanged.
+  assert.equal(escapedUrl.replace(/&amp;/g, '&'), url);
 });

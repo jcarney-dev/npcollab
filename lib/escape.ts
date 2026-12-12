@@ -29,9 +29,10 @@ export function headerSafe(value: unknown): string {
   return String(value).replace(/[\r\n\u0085\u2028\u2029]+/g, ' ').trim();
 }
 
-// One plain address: no spaces, commas, angle brackets, quotes or line breaks,
-// so it can't carry a display name or a second recipient into a header.
-const SINGLE_EMAIL = /^[^\s@,;<>"'()]+@[^\s@,;<>"'()]+\.[^\s@,;<>"'()]+$/;
+// One plain address: no spaces, commas, semicolons, angle brackets, double
+// quotes, brackets or line breaks, so it can't carry a display name or a
+// second recipient into a header. Apostrophes are allowed (o'brien@...).
+const SINGLE_EMAIL = /^[^\s@,;<>"()]+@[^\s@,;<>"()]+\.[^\s@,;<>"()]+$/;
 
 /** True when the value is one plain email address that is safe for to/replyTo. */
 export function isSingleEmailAddress(value: unknown): value is string {

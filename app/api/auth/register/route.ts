@@ -5,7 +5,7 @@ import { eq } from 'drizzle-orm';
 import { randomBytes } from 'crypto';
 import { Resend } from 'resend';
 import { logError } from '@/lib/logger';
-import { escapeHtml } from '@/lib/escape';
+import { escapeHtml, isSingleEmailAddress } from '@/lib/escape';
 
 // ---------------------------------------------------------------------------
 // In-memory rate limiting — max 5 registration attempts per IP per hour
@@ -162,7 +162,7 @@ export async function POST(req: NextRequest) {
   if (!name?.trim() || name.trim().length < 2) {
     return NextResponse.json({ error: 'Full name is required.' }, { status: 400 });
   }
-  if (!email?.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (!email?.trim() || !isSingleEmailAddress(email.trim())) {
     return NextResponse.json({ error: 'A valid email address is required.' }, { status: 400 });
   }
   if (!state?.trim()) {
