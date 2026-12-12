@@ -2029,6 +2029,8 @@ a:hover { color: var(--gold-light); }
   border-bottom: 1px solid var(--border);
   margin-bottom: 20px;
   overflow-x: auto;
+  /* The tab row scrolls; its width never widens the page. */
+  contain: inline-size;
 }
 .record-tab {
   padding: 10px 16px;
@@ -2325,7 +2327,7 @@ a:hover { color: var(--gold-light); }
   .record-field-row { grid-template-columns: 1fr; }
   .record-toolbar { flex-direction: column; align-items: stretch; }
   .record-toolbar-actions .btn-record { flex: 1 1 auto; }
-  .record-tab { padding: 10px 10px; font-size: 0.86rem; }
+  .record-tab { padding: 10px 8px; font-size: 0.86rem; }
   .record-year-controls select { flex: 1 1 auto; width: 100%; }
   .cv-sub-option { margin-left: 16px; }
 }
