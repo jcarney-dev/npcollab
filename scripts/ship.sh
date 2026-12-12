@@ -38,12 +38,17 @@ on_exit() {
   if [ "$rc" -ne 0 ]; then
     case "$STAGE" in
       merged)  echo "State: PR #$PR IS merged into dev, so CI is deploying it. Check with: gh run list --branch dev" >&2 ;;
+      deploy-failed) echo "State: PR #$PR IS merged into dev, and its deploy run failed." >&2 ;;
+      deployed) echo "State: PR #$PR is merged and deployed. Only syncing local dev failed." >&2 ;;
       merging) echo "State: UNKNOWN whether PR #$PR was merged. Check with: gh pr view $PR --json state" >&2 ;;
       *)       echo "State: nothing was merged." >&2 ;;
     esac
   fi
 }
 trap 'on_exit $?' EXIT
+# gh's watch commands may catch Ctrl-C and exit 1 instead of dying, which the
+# retry and re-watch loops below would otherwise take as a lost connection.
+trap 'exit 130' INT
 
 # Errors that are worth retrying: gateway errors, timeouts, dropped connections.
 GH_TRANSIENT='(^|[^0-9#])50[234]([^0-9]|$)|bad gateway|gateway timeout|timeout|connection reset'
@@ -218,6 +223,7 @@ while true; do
     "completed success")
       break ;;
     completed\ *)
+      STAGE="deploy-failed"
       echo "The deploy run failed ($RESULT). Do not re-run it. Paste the output above into the chat."
       exit 1 ;;
   esac
@@ -234,6 +240,7 @@ while true; do
   echo "Lost contact with GitHub while watching run $RUN (status: ${RESULT:-unknown}). It isn't a failed deploy. Watching again in ${wait}s..."
   sleep "$wait"
 done
+STAGE="deployed"
 
 git checkout dev
 git pull origin dev
