@@ -122,15 +122,15 @@ export default function AssessmentFormClient({ formType, streamSlug, procedureSl
           <>
             <div style={{ display: 'grid', gap: '0 16px', gridTemplateColumns: '1fr 1fr' }}>
               <div style={fieldWrap}>
-                <label style={labelStyle}>Patient Age Range</label>
-                <select style={selectStyle} value={d.patientAgeRange} onChange={e => setField('patientAgeRange', e.target.value)}>
+                <label htmlFor="assessment-patientAgeRange" style={labelStyle}>Patient Age Range</label>
+                <select id="assessment-patientAgeRange" style={selectStyle} value={d.patientAgeRange} onChange={e => setField('patientAgeRange', e.target.value)}>
                   <option value="">Select…</option>
                   {['0–17', '18–34', '35–49', '50–64', '65–79', '80+'].map(v => <option key={v} value={v}>{v}</option>)}
                 </select>
               </div>
               <div style={fieldWrap}>
-                <label style={labelStyle}>Patient Sex</label>
-                <select style={selectStyle} value={d.patientSex} onChange={e => setField('patientSex', e.target.value)}>
+                <label htmlFor="assessment-patientSex" style={labelStyle}>Patient Sex</label>
+                <select id="assessment-patientSex" style={selectStyle} value={d.patientSex} onChange={e => setField('patientSex', e.target.value)}>
                   <option value="">Select…</option>
                   <option value="Male">Male</option>
                   <option value="Female">Female</option>
@@ -139,26 +139,26 @@ export default function AssessmentFormClient({ formType, streamSlug, procedureSl
               </div>
             </div>
             <div style={fieldWrap}>
-              <label style={labelStyle}>Clinical Setting</label>
-              <select style={selectStyle} value={d.clinicalSetting} onChange={e => setField('clinicalSetting', e.target.value)}>
+              <label htmlFor="assessment-clinicalSetting" style={labelStyle}>Clinical Setting</label>
+              <select id="assessment-clinicalSetting" style={selectStyle} value={d.clinicalSetting} onChange={e => setField('clinicalSetting', e.target.value)}>
                 <option value="">Select…</option>
                 {['Emergency Department', 'Outpatient Clinic', 'General Practice', 'Inpatient Ward', 'Community', 'Other'].map(v => <option key={v} value={v}>{v}</option>)}
               </select>
             </div>
             <div style={fieldWrap}>
-              <label style={labelStyle}>Clinical Problem / Presentation</label>
-              <input style={inputStyle} value={d.clinicalProblem} onChange={e => setField('clinicalProblem', e.target.value)} placeholder="Brief description of the clinical problem" />
+              <label htmlFor="assessment-clinicalProblem" style={labelStyle}>Clinical Problem / Presentation</label>
+              <input id="assessment-clinicalProblem" style={inputStyle} value={d.clinicalProblem} onChange={e => setField('clinicalProblem', e.target.value)} placeholder="Brief description of the clinical problem" />
             </div>
             <div style={{ display: 'grid', gap: '0 16px', gridTemplateColumns: '1fr 1fr' }}>
               <div style={fieldWrap}>
-                <label style={labelStyle}>Complexity (1 = Low, 5 = High)</label>
-                <select style={selectStyle} value={d.complexity} onChange={e => setField('complexity', e.target.value)}>
+                <label htmlFor="assessment-complexity" style={labelStyle}>Complexity (1 = Low, 5 = High)</label>
+                <select id="assessment-complexity" style={selectStyle} value={d.complexity} onChange={e => setField('complexity', e.target.value)}>
                   {['1','2','3','4','5'].map(v => <option key={v} value={v}>{v}</option>)}
                 </select>
               </div>
               <div style={fieldWrap}>
-                <label style={labelStyle}>Focus Area</label>
-                <select style={selectStyle} value={d.focusArea} onChange={e => setField('focusArea', e.target.value)}>
+                <label htmlFor="assessment-focusArea" style={labelStyle}>Focus Area</label>
+                <select id="assessment-focusArea" style={selectStyle} value={d.focusArea} onChange={e => setField('focusArea', e.target.value)}>
                   <option value="">Select…</option>
                   {['History Taking', 'Physical Examination', 'Management', 'Communication', 'Clinical Judgement', 'Other'].map(v => <option key={v} value={v}>{v}</option>)}
                 </select>
@@ -168,26 +168,26 @@ export default function AssessmentFormClient({ formType, streamSlug, procedureSl
         ) : (
           <>
             <div style={fieldWrap}>
-              <label style={labelStyle}>Procedure Name</label>
-              <input style={inputStyle} value={d.procedureName} onChange={e => setField('procedureName', e.target.value)} placeholder="Name of the procedure performed" />
+              <label htmlFor="assessment-procedureName" style={labelStyle}>Procedure Name</label>
+              <input id="assessment-procedureName" style={inputStyle} value={d.procedureName} onChange={e => setField('procedureName', e.target.value)} placeholder="Name of the procedure performed" />
             </div>
             <div style={fieldWrap}>
-              <label style={labelStyle}>Clinical Setting</label>
-              <select style={selectStyle} value={d.clinicalSetting} onChange={e => setField('clinicalSetting', e.target.value)}>
+              <label htmlFor="assessment-dopsClinicalSetting" style={labelStyle}>Clinical Setting</label>
+              <select id="assessment-dopsClinicalSetting" style={selectStyle} value={d.clinicalSetting} onChange={e => setField('clinicalSetting', e.target.value)}>
                 <option value="">Select…</option>
                 {['Emergency Department', 'Outpatient Clinic', 'General Practice', 'Inpatient Ward', 'Community', 'Other'].map(v => <option key={v} value={v}>{v}</option>)}
               </select>
             </div>
             <div style={{ display: 'grid', gap: '0 16px', gridTemplateColumns: '1fr 1fr' }}>
               <div style={fieldWrap}>
-                <label style={labelStyle}>Number of Times Performed Before</label>
-                <select style={selectStyle} value={d.performedBefore} onChange={e => setField('performedBefore', e.target.value)}>
+                <label htmlFor="assessment-performedBefore" style={labelStyle}>Number of Times Performed Before</label>
+                <select id="assessment-performedBefore" style={selectStyle} value={d.performedBefore} onChange={e => setField('performedBefore', e.target.value)}>
                   {[{v:'0', l:'0'},{v:'1-4',l:'1–4'},{v:'5-9',l:'5–9'},{v:'10+',l:'10 or more'}].map(({v,l}) => <option key={v} value={v}>{l}</option>)}
                 </select>
               </div>
               <div style={fieldWrap}>
-                <label style={labelStyle}>Level of Difficulty</label>
-                <select style={selectStyle} value={d.difficultyLevel} onChange={e => setField('difficultyLevel', e.target.value)}>
+                <label htmlFor="assessment-difficultyLevel" style={labelStyle}>Level of Difficulty</label>
+                <select id="assessment-difficultyLevel" style={selectStyle} value={d.difficultyLevel} onChange={e => setField('difficultyLevel', e.target.value)}>
                   <option value="average">Average</option>
                   <option value="above-average">Above Average</option>
                   <option value="difficult">Difficult</option>
@@ -230,8 +230,9 @@ export default function AssessmentFormClient({ formType, streamSlug, procedureSl
             They do not need an account — they can review, add comments, and sign directly from the link.
           </p>
           <div style={fieldWrap}>
-            <label style={labelStyle}>Mentor&apos;s Email Address</label>
+            <label htmlFor="assessment-mentorEmail" style={labelStyle}>Mentor&apos;s Email Address</label>
             <input
+              id="assessment-mentorEmail"
               type="email"
               style={inputStyle}
               value={mentorEmail}

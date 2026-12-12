@@ -213,8 +213,8 @@ export default function ProfileEditPage() {
 
             {/* Email (read-only) */}
             <div>
-              <label style={ls}>Email address</label>
-              <input
+              <label htmlFor="profile-email" style={ls}>Email address</label>
+              <input id="profile-email"
                 style={readonlyStyle}
                 value={form.email}
                 readOnly
@@ -229,8 +229,8 @@ export default function ProfileEditPage() {
             {/* Name + State */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
               <div>
-                <label style={ls}>Full name <span style={{ color: 'var(--error)' }}>*</span></label>
-                <input
+                <label htmlFor="profile-name" style={ls}>Full name <span style={{ color: 'var(--error)' }}>*</span></label>
+                <input id="profile-name"
                   style={fs}
                   value={form.name}
                   onChange={e => set('name', e.target.value)}
@@ -241,8 +241,8 @@ export default function ProfileEditPage() {
                 />
               </div>
               <div>
-                <label style={ls}>State <span style={{ color: 'var(--error)' }}>*</span></label>
-                <select
+                <label htmlFor="profile-state" style={ls}>State <span style={{ color: 'var(--error)' }}>*</span></label>
+                <select id="profile-state"
                   style={fs}
                   value={form.state}
                   onChange={e => set('state', e.target.value)}
@@ -258,8 +258,8 @@ export default function ProfileEditPage() {
 
             {/* Endorsement */}
             <div>
-              <label style={ls}>NP Endorsement Type <span style={{ color: 'var(--error)' }}>*</span></label>
-              <select
+              <label htmlFor="profile-npEndorsement" style={ls}>NP Endorsement Type <span style={{ color: 'var(--error)' }}>*</span></label>
+              <select id="profile-npEndorsement"
                 style={fs}
                 value={form.npEndorsement}
                 onChange={e => set('npEndorsement', e.target.value)}
@@ -299,11 +299,11 @@ export default function ProfileEditPage() {
             {/* Employer + Specialty */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
               <div>
-                <label style={ls}>
+                <label htmlFor="profile-employer" style={ls}>
                   Employer{' '}
                   <span style={{ color: 'var(--text-muted)', fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>(optional)</span>
                 </label>
-                <input
+                <input id="profile-employer"
                   style={fs}
                   value={form.employer}
                   onChange={e => set('employer', e.target.value)}
@@ -313,11 +313,11 @@ export default function ProfileEditPage() {
                 />
               </div>
               <div>
-                <label style={ls}>
+                <label htmlFor="profile-specialtyArea" style={ls}>
                   Specialty Area{' '}
                   <span style={{ color: 'var(--text-muted)', fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>(optional)</span>
                 </label>
-                <input
+                <input id="profile-specialtyArea"
                   style={fs}
                   value={form.specialtyArea}
                   onChange={e => set('specialtyArea', e.target.value)}
@@ -330,11 +330,11 @@ export default function ProfileEditPage() {
 
             {/* Current Role */}
             <div>
-              <label style={ls}>
+              <label htmlFor="profile-currentRole" style={ls}>
                 Current Role{' '}
                 <span style={{ color: 'var(--text-muted)', fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>(optional)</span>
               </label>
-              <input
+              <input id="profile-currentRole"
                 style={fs}
                 value={form.currentRole}
                 onChange={e => set('currentRole', e.target.value)}
@@ -346,11 +346,11 @@ export default function ProfileEditPage() {
 
             {/* Bio */}
             <div>
-              <label style={ls}>
+              <label htmlFor="profile-bio" style={ls}>
                 Bio{' '}
                 <span style={{ color: 'var(--text-muted)', fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>(optional — shown in NP Showcase)</span>
               </label>
-              <textarea
+              <textarea id="profile-bio"
                 style={{ ...fs, minHeight: '90px', resize: 'vertical' }}
                 value={form.bio}
                 onChange={e => set('bio', e.target.value)}

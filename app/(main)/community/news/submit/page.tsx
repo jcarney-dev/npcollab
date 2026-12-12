@@ -111,8 +111,8 @@ export default function SubmitNewsPage() {
             )}
 
             <div>
-              <label style={ls}>Title <span style={{ color: 'var(--error)' }}>*</span></label>
-              <input
+              <label htmlFor="news-title" style={ls}>Title <span style={{ color: 'var(--error)' }}>*</span></label>
+              <input id="news-title"
                 style={fs}
                 value={form.title}
                 onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
@@ -122,8 +122,8 @@ export default function SubmitNewsPage() {
             </div>
 
             <div>
-              <label style={ls}>Summary <span style={{ color: 'var(--error)' }}>*</span></label>
-              <textarea
+              <label htmlFor="news-summary" style={ls}>Summary <span style={{ color: 'var(--error)' }}>*</span></label>
+              <textarea id="news-summary"
                 style={{ ...fs, resize: 'vertical' }}
                 rows={5}
                 value={form.summary}
@@ -134,8 +134,8 @@ export default function SubmitNewsPage() {
             </div>
 
             <div>
-              <label style={ls}>Source URL (if external article)</label>
-              <input
+              <label htmlFor="news-url" style={ls}>Source URL (if external article)</label>
+              <input id="news-url"
                 style={fs}
                 type="url"
                 value={form.url}
@@ -145,8 +145,8 @@ export default function SubmitNewsPage() {
             </div>
 
             <div>
-              <label style={ls}>Source name</label>
-              <input
+              <label htmlFor="news-sourceName" style={ls}>Source name</label>
+              <input id="news-sourceName"
                 style={fs}
                 value={form.sourceName}
                 onChange={e => setForm(f => ({ ...f, sourceName: e.target.value }))}
@@ -156,8 +156,8 @@ export default function SubmitNewsPage() {
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
               <div>
-                <label style={ls}>Your name</label>
-                <input
+                <label htmlFor="news-submitterName" style={ls}>Your name</label>
+                <input id="news-submitterName"
                   style={fs}
                   value={form.submitterName}
                   onChange={e => setForm(f => ({ ...f, submitterName: e.target.value }))}
@@ -165,8 +165,8 @@ export default function SubmitNewsPage() {
                 />
               </div>
               <div>
-                <label style={ls}>Your email</label>
-                <input
+                <label htmlFor="news-submitterEmail" style={ls}>Your email</label>
+                <input id="news-submitterEmail"
                   style={fs}
                   type="email"
                   value={form.submitterEmail}
