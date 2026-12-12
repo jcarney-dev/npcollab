@@ -1,7 +1,6 @@
 'use client';
 
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { SpaceLink, useInternalPathname } from './HostLinks';
 import { spaceForPath, visibleSpaces, type SpaceSlug } from '@/lib/spaces';
 
 // Phone only (below 768px, see globals.css): the spaces plus a Menu button
@@ -23,13 +22,12 @@ const ICONS: Record<SpaceSlug, React.ReactNode> = {
 };
 
 export default function BottomTabBar({ showPreviewSpaces, menuOpen, onMenu }: { showPreviewSpaces: boolean; menuOpen: boolean; onMenu: () => void }) {
-  const pathname = usePathname();
-  const current = spaceForPath(pathname);
+  const current = spaceForPath(useInternalPathname());
 
   return (
     <nav className="tab-bar" aria-label="Spaces">
       {visibleSpaces(showPreviewSpaces).map(s => (
-        <Link
+        <SpaceLink
           key={s.slug}
           href={s.href}
           className={`tab-bar-item tab-bar-item--${s.slug}${current === s.slug ? ' is-active' : ''}`}
@@ -39,7 +37,7 @@ export default function BottomTabBar({ showPreviewSpaces, menuOpen, onMenu }: { 
             {ICONS[s.slug]}
           </svg>
           <span>{s.label}</span>
-        </Link>
+        </SpaceLink>
       ))}
       <button
         className={`tab-bar-item${menuOpen ? ' is-active' : ''}`}

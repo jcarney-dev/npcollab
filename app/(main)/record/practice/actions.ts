@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { spaceHref } from '@/lib/hosts-server';
 import { previewSpacesUser } from '@/lib/spaces-server';
 import {
   createPracticeEntry,
@@ -34,7 +35,7 @@ export async function createPracticeAction(prev: PracticeFormState, formData: Fo
   }
 
   revalidatePath('/record', 'layout');
-  redirect('/record/practice?saved=1');
+  redirect(await spaceHref('/record/practice?saved=1'));
 }
 
 export async function updatePracticeAction(id: string, prev: PracticeFormState, formData: FormData): Promise<PracticeFormState> {
@@ -58,21 +59,21 @@ export async function updatePracticeAction(id: string, prev: PracticeFormState, 
   }
 
   revalidatePath('/record', 'layout');
-  redirect('/record/practice?saved=1');
+  redirect(await spaceHref('/record/practice?saved=1'));
 }
 
 export async function deletePracticeAction(id: string): Promise<void> {
   const user = await previewSpacesUser();
-  if (!user) redirect('/record/practice');
+  if (!user) redirect(await spaceHref('/record/practice'));
 
   let deleted = false;
   try {
     deleted = await deleteEntry(user.id, id);
   } catch (err) {
     await logPracticeError('[record/practice/delete]', err);
-    redirect('/record/practice?error=delete');
+    redirect(await spaceHref('/record/practice?error=delete'));
   }
 
   revalidatePath('/record', 'layout');
-  redirect(`/record/practice?${deleted ? 'deleted=1' : 'error=delete'}`);
+  redirect(await spaceHref(`/record/practice?${deleted ? 'deleted=1' : 'error=delete'}`));
 }

@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { LogoHorizontal, LogoMark } from './brand/Logo';
+import { SpaceLink, logOut, useHostLinks, useInternalPathname } from './HostLinks';
 import { spaceForPath, visibleSpaces } from '@/lib/spaces';
 import type { UserV2 } from '@/lib/schema';
 
@@ -18,8 +18,7 @@ interface TopBarProps {
 }
 
 export default function TopBar({ sessionUser, showPreviewSpaces, onMenu }: TopBarProps) {
-  const pathname = usePathname();
-  const current = spaceForPath(pathname);
+  const current = spaceForPath(useInternalPathname());
   const spaces = visibleSpaces(showPreviewSpaces);
 
   return (
@@ -31,22 +30,22 @@ export default function TopBar({ sessionUser, showPreviewSpaces, onMenu }: TopBa
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
           </svg>
         </button>
-        <Link href="/" className="space-bar-logo" aria-label="NPCollab home">
+        <SpaceLink href="/" className="space-bar-logo" aria-label="NPCollab home">
           <LogoHorizontal tone="dark" height={34} className="space-bar-logo-full" />
           <LogoMark tone="dark" size={30} className="space-bar-logo-mark" />
-        </Link>
+        </SpaceLink>
       </div>
 
       <nav className="space-switch" aria-label="Spaces">
         {spaces.map(s => (
-          <Link
+          <SpaceLink
             key={s.slug}
             href={s.href}
             className={`space-pill space-pill--${s.slug}${current === s.slug ? ' is-active' : ''}`}
             aria-current={current === s.slug ? 'page' : undefined}
           >
             {s.label}
-          </Link>
+          </SpaceLink>
         ))}
       </nav>
 
@@ -54,7 +53,7 @@ export default function TopBar({ sessionUser, showPreviewSpaces, onMenu }: TopBa
         {sessionUser ? (
           <AccountMenu user={sessionUser} />
         ) : (
-          <Link href="/login" className="space-bar-login">Log in</Link>
+          <SpaceLink href="/login" className="space-bar-login">Log in</SpaceLink>
         )}
       </div>
     </header>
@@ -65,6 +64,7 @@ function AccountMenu({ user }: { user: UserV2 }) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
+  const { links } = useHostLinks();
 
   // Close on navigation
   useEffect(() => { setOpen(false); }, [pathname]);
@@ -86,10 +86,6 @@ function AccountMenu({ user }: { user: UserV2 }) {
     };
   }, [open]);
 
-  async function logOut() {
-    await fetch('/api/auth/logout', { method: 'POST' });
-    window.location.href = '/login';
-  }
 
   return (
     <div className="account-menu" ref={wrapRef}>
@@ -111,12 +107,12 @@ function AccountMenu({ user }: { user: UserV2 }) {
               {user.npEndorsement || 'NP'}{user.state ? ` · ${user.state}` : ''}
             </span>
           </div>
-          <Link href="/profile/edit" className="account-menu-item">My profile</Link>
-          <Link href="/dashboard/cpd" className="account-menu-item">CPD record</Link>
+          <SpaceLink href="/profile/edit" className="account-menu-item">My profile</SpaceLink>
+          <SpaceLink href="/dashboard/cpd" className="account-menu-item">CPD record</SpaceLink>
           {user.role === 'admin' && (
-            <Link href="/admin" className="account-menu-item">Admin panel</Link>
+            <SpaceLink href="/admin" className="account-menu-item">Admin panel</SpaceLink>
           )}
-          <button onClick={logOut} className="account-menu-item account-menu-item--logout">Log out</button>
+          <button onClick={() => logOut(links)} className="account-menu-item account-menu-item--logout">Log out</button>
         </div>
       )}
     </div>

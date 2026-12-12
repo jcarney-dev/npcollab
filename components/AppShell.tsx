@@ -1,12 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import Sidebar from './Sidebar';
 import TopBar from './TopBar';
 import BottomTabBar from './BottomTabBar';
+import { HostLinksProvider, SpaceLink } from './HostLinks';
 import type { Sponsor, UserV2 } from '@/lib/schema';
+import { RELATIVE_LINKS, internalPathname, type HostLinks } from '@/lib/hosts';
 
 function getBreadcrumb(pathname: string): string {
   const map: Record<string, string> = {
@@ -224,14 +225,18 @@ interface AppShellProps {
   userGrantedStreams?: string[];
   /** Admin preview of Record, Connect and Events (decided on the server). */
   showPreviewSpaces?: boolean;
+  /** Which host the page is on (decided on the server). */
+  hostLinks?: HostLinks;
 }
 
-export default function AppShell({ children, sidebarSponsor, adPreviewMode = false, sessionUser = null, lockedSettings = {}, userGrantedStreams = [], showPreviewSpaces = false }: AppShellProps) {
+export default function AppShell({ children, sidebarSponsor, adPreviewMode = false, sessionUser = null, lockedSettings = {}, userGrantedStreams = [], showPreviewSpaces = false, hostLinks = RELATIVE_LINKS }: AppShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const pathname = usePathname();
+  // "/cpd" on record.npcollab.com is "/record/cpd" here
+  const pathname = internalPathname(hostLinks, usePathname());
   const breadcrumb = getBreadcrumb(pathname);
 
   return (
+    <HostLinksProvider links={hostLinks}>
     <div className="app-shell">
       <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} sponsor={sidebarSponsor} adPreviewMode={adPreviewMode} sessionUser={sessionUser} lockedSettings={lockedSettings} userGrantedStreams={userGrantedStreams} />
 
@@ -244,7 +249,7 @@ export default function AppShell({ children, sidebarSponsor, adPreviewMode = fal
 
         <div className="topbar-sub">
           <div className="topbar-breadcrumb">
-            <Link href="/" style={{color:'var(--text-muted)',textDecoration:'none'}}>NPCollab</Link>
+            <SpaceLink href="/" style={{color:'var(--text-muted)',textDecoration:'none'}}>NPCollab</SpaceLink>
             {breadcrumb && <span> → <span>{breadcrumb}</span></span>}
           </div>
           <div className="topbar-actions">
@@ -261,12 +266,12 @@ export default function AppShell({ children, sidebarSponsor, adPreviewMode = fal
           <div>© {new Date().getFullYear()} NPCollab · Built by NPs, for NPs ·{' '}
             <a href="https://www.nursingmidwiferyboard.gov.au" target="_blank" rel="noopener">NMBA</a> ·{' '}
             <a href="https://www.ahpra.gov.au" target="_blank" rel="noopener">AHPRA</a> ·{' '}
-            <Link href="/login">Log In</Link> ·{' '}
-            <Link href="/request-access">Request Access</Link> ·{' '}
-            <Link href="/advertise">Advertise</Link> ·{' '}
-            <Link href="/community/jobs/post">Post a Job</Link> ·{' '}
-            <Link href="/community/courses/submit">Submit a Course</Link> ·{' '}
-            <Link href="/employers">For Employers</Link>
+            <SpaceLink href="/login">Log In</SpaceLink> ·{' '}
+            <SpaceLink href="/request-access">Request Access</SpaceLink> ·{' '}
+            <SpaceLink href="/advertise">Advertise</SpaceLink> ·{' '}
+            <SpaceLink href="/community/jobs/post">Post a Job</SpaceLink> ·{' '}
+            <SpaceLink href="/community/courses/submit">Submit a Course</SpaceLink> ·{' '}
+            <SpaceLink href="/employers">For Employers</SpaceLink>
           </div>
           <div>⚠️ Educational purposes only. Always apply your own clinical judgement.</div>
         </footer>
@@ -278,5 +283,6 @@ export default function AppShell({ children, sidebarSponsor, adPreviewMode = fal
         onMenu={() => setSidebarOpen(o => !o)}
       />
     </div>
+    </HostLinksProvider>
   );
 }

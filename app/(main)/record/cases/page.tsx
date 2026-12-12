@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+// Internal paths; links to the right host when subdomains are on
+import { SpaceLink as Link } from '@/components/HostLinks';
 import { notFound } from 'next/navigation';
+import { spaceHref } from '@/lib/hosts-server';
 import { previewSpacesUser } from '@/lib/spaces-server';
 import { caseStandardsForYear, listCaseEntries, logCaseError, type CaseListEntry } from '@/lib/cases';
 import { coverageCounts } from '@/lib/cases-shared';
@@ -98,7 +100,7 @@ export default async function RecordCasesPage({
       </section>
 
       <div className="record-toolbar">
-        <form method="GET" action="/record/cases" className="record-year-form">
+        <form method="GET" action={await spaceHref('/record/cases')} className="record-year-form">
           <label htmlFor="standard">Standard</label>
           <div className="record-year-controls">
             <select id="standard" name="standard" defaultValue={standard ?? ''}>

@@ -1,7 +1,6 @@
 'use client';
 
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { SpaceLink, useInternalPathname } from '@/components/HostLinks';
 
 // Sub-navigation for the Record space. More tabs (documents) are added here
 // as those parts of Record are built.
@@ -14,20 +13,20 @@ const TABS = [
 ];
 
 export default function RecordTabs() {
-  const pathname = usePathname();
+  const pathname = useInternalPathname();
   return (
     <nav className="record-tabs" aria-label="Record">
       {TABS.map(t => {
         const active = t.match(pathname);
         return (
-          <Link
+          <SpaceLink
             key={t.href}
             href={t.href}
             className={`record-tab${active ? ' is-active' : ''}`}
             aria-current={active ? 'page' : undefined}
           >
             {t.label}
-          </Link>
+          </SpaceLink>
         );
       })}
     </nav>

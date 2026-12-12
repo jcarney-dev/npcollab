@@ -1,4 +1,5 @@
-import Link from 'next/link';
+// Internal paths; links to the right host when subdomains are on
+import { SpaceLink as Link } from '@/components/HostLinks';
 import type { CaseListEntry } from '@/lib/cases';
 import { formatIsoDate } from '@/lib/cpd-shared';
 import { npStandardLabel, npStandardShortLabel } from '@/lib/record-rules';

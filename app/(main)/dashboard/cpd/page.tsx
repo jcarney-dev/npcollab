@@ -1,4 +1,5 @@
-import Link from 'next/link';
+// Internal paths; links to the right host when subdomains are on
+import { SpaceLink as Link } from '@/components/HostLinks';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { verifySessionToken, SESSION_COOKIE_NAME } from '@/lib/session';

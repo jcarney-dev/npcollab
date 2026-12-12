@@ -55,6 +55,8 @@ export async function getSession(): Promise<SessionPayload | null> {
   return verifySessionToken(token);
 }
 
+// Host-only (no Domain) session cookie, as before Stage 3. The domain-wide
+// form used with subdomains is built in lib/session-cookies.ts.
 export function sessionCookieOptions(token: string, maxAgeSeconds: number = SESSION_MAX_AGE) {
   return {
     name: SESSION_COOKIE,

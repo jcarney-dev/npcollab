@@ -7,6 +7,7 @@ import { usersV2, siteSettings, streamAccessGrants } from '@/lib/schema';
 import { eq, like, or, and, inArray, isNull } from 'drizzle-orm';
 import type { UserV2 } from '@/lib/schema';
 import { SPACES_PREVIEW_KEY } from '@/lib/spaces';
+import { requestLinks } from '@/lib/hosts-server';
 
 // Force dynamic so ad_preview_mode, session and lock states are read from DB on every request
 export const dynamic = 'force-dynamic';
@@ -20,6 +21,9 @@ export default async function MainLayout({ children }: { children: React.ReactNo
   // Record, Connect and Events: admins only, and only when the flag is on.
   // Stays false if anything below fails.
   let showPreviewSpaces = false;
+  // Which host this page is on, for links between npcollab.com and the space
+  // subdomains. All links stay relative when SUBDOMAINS_ENABLED is off.
+  const hostLinks = await requestLinks();
 
   try {
     const [sponsor, preview, session, lockRows] = await Promise.all([
@@ -87,6 +91,7 @@ export default async function MainLayout({ children }: { children: React.ReactNo
       lockedSettings={lockedSettings}
       userGrantedStreams={userGrantedStreams}
       showPreviewSpaces={showPreviewSpaces}
+      hostLinks={hostLinks}
     >
       {children}
       {sessionUser && <PageTracker userId={sessionUser.id} />}

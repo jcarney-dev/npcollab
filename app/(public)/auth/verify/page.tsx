@@ -85,7 +85,10 @@ function VerifyInner() {
       const json = await res.json();
       if (json.success) {
         setStatus('success');
-        router.replace(json.redirect || '/dashboard');
+        // The server only returns a path, or a URL on one of our own hosts
+        const target: string = json.redirect || '/dashboard';
+        if (/^https?:\/\//.test(target)) window.location.assign(target);
+        else router.replace(target);
       } else if (json.error === 'expired' || json.error === 'used' || json.error === 'invalid') {
         setStatus(json.error);
       } else {

@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { usePathname } from 'next/navigation';
+// Internal path, so analytics keep recording /record/cpd when the page is
+// served as /cpd on record.npcollab.com
+import { useInternalPathname } from './HostLinks';
 
 const ENDPOINT = '/api/track/pageview';
 
@@ -19,7 +21,7 @@ function getOrCreateSessionId(): string {
 }
 
 export default function PageTracker({ userId }: { userId: string }) {
-  const pathname       = usePathname();
+  const pathname       = useInternalPathname();
   const startTimeRef   = useRef<number>(0);
   const sessionIdRef   = useRef<string>('');
   const lastPathRef    = useRef<string>('');   // current page

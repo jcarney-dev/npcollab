@@ -1,4 +1,5 @@
-import Link from 'next/link';
+// Internal paths; links to the right host when subdomains are on
+import { SpaceLink as Link } from '@/components/HostLinks';
 import { formatIsoDate } from '@/lib/cpd-shared';
 import { PRACTICE_WINDOW_NOTE, formatPracticeHours } from '@/lib/practice-shared';
 import {

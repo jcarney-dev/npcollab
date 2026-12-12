@@ -7,6 +7,7 @@ import {
   getClientIp,
   normaliseEmail,
   recordAndCount,
+  requestHostLinks,
   safeRedirect,
 } from '@/lib/login-links';
 
@@ -40,7 +41,7 @@ export async function POST(req: NextRequest) {
   }
 
   const remember = body.remember !== false; // on by default
-  const redirect = safeRedirect(body.redirect);
+  const redirect = safeRedirect(body.redirect, requestHostLinks(req));
   const ip = getClientIp(req);
 
   try {
@@ -58,7 +59,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(CODE_FAILED, { status: 401 });
     }
 
-    const res = await completeLogin(consumed.email, remember, redirect);
+    const res = await completeLogin(consumed.email, remember, redirect, req);
     if (!res) {
       await logError('[auth/verify-code]', `Valid code used but ${consumed.email} is not approved and active; no session created`);
       return NextResponse.json(CODE_FAILED, { status: 401 });

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+// Internal paths; links to the right host when subdomains are on
+import { SpaceLink as Link } from '@/components/HostLinks';
 import { notFound } from 'next/navigation';
 import { memberNpStatus, previewSpacesUser } from '@/lib/spaces-server';
 import { latestEntries, logCpdError, npSpecificHoursForYear, totalHoursForYear, type CpdListEntry } from '@/lib/cpd';

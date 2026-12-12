@@ -5,6 +5,16 @@ import { and, eq, gt, isNull, isNotNull, lt, or, sql } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { magicLinks, usersV2, authRateEvents } from '@/lib/schema';
 import { createSessionToken, sessionCookieOptions, sessionMaxAge } from '@/lib/session';
+import {
+  RELATIVE_LINKS,
+  allowedAbsoluteRedirect,
+  canonicalSiteUrl,
+  hostLinksFor,
+  sessionCookieDomain,
+  subdomainsEnabled,
+  type HostLinks,
+} from '@/lib/hosts';
+import { isSecureCookieEnv, loginCookieLines } from '@/lib/session-cookies';
 
 // ── Settings ─────────────────────────────────────────────────────────────────
 
@@ -57,10 +67,29 @@ export function getClientIp(req: NextRequest): string {
 
 /**
  * Only allow relative paths on this site: must start with a single "/".
- * Anything else ("//evil.com", "/\evil.com", "https://…") falls back to the dashboard.
+ * Anything else ("//evil.com", "/\\evil.com", "https://…") falls back to the dashboard.
+ *
+ * With subdomains switched on, an absolute URL on one of our own hosts
+ * (npcollab.com, record./connect./events.npcollab.com, or the *.localhost
+ * equivalents in development) is also allowed, so a member who started on
+ * record.npcollab.com goes back there after logging in. Its path must pass
+ * the same checks. Any other host is refused.
  */
-export function safeRedirect(value: unknown): string {
+export function safeRedirect(value: unknown, links: HostLinks = RELATIVE_LINKS): string {
   if (typeof value !== 'string' || value.length === 0 || value.length > 2000) return DEFAULT_REDIRECT;
+  if (/[\\\u0000-\u001f\u007f]/.test(value)) return DEFAULT_REDIRECT;
+  if (!value.startsWith('/')) {
+    const url = allowedAbsoluteRedirect(links, value);
+    if (!url) return DEFAULT_REDIRECT;
+    const path = safeRelativeRedirect(url.pathname + url.search + url.hash);
+    if (path === DEFAULT_REDIRECT) return DEFAULT_REDIRECT;
+    // Back on the main host: keep it relative, as before
+    return url.origin === links.origins?.main ? path : url.origin + path;
+  }
+  return safeRelativeRedirect(value);
+}
+
+function safeRelativeRedirect(value: string): string {
   if (!value.startsWith('/') || value.startsWith('//')) return DEFAULT_REDIRECT;
   if (/[\\\u0000-\u001f\u007f]/.test(value)) return DEFAULT_REDIRECT;
   try {
@@ -72,6 +101,11 @@ export function safeRedirect(value: unknown): string {
   // Don't send people back to the login screens after logging in
   if (/^\/(login|auth\/|api\/)/.test(value)) return DEFAULT_REDIRECT;
   return value;
+}
+
+/** Host links for an API request: which of our hosts a redirect may go to. */
+export function requestHostLinks(req: NextRequest): HostLinks {
+  return hostLinksFor(req.headers.get('host'), subdomainsEnabled());
 }
 
 export function normaliseEmail(value: unknown): string | null {
@@ -117,12 +151,12 @@ export async function recordAndCount(
 
 // ── Creating and sending links ───────────────────────────────────────────────
 
-function siteUrl(): string {
-  return process.env.NEXT_PUBLIC_SITE_URL || 'https://npcollab.com';
-}
-
-/** Creates a link + code for this email. Only hashes are stored. */
-export async function createLoginLink(email: string, redirect: string = DEFAULT_REDIRECT) {
+/**
+ * Creates a link + code for this email. Only hashes are stored. The link
+ * always points at the canonical login host (NEXT_PUBLIC_SITE_URL), whatever
+ * host the member started on.
+ */
+export async function createLoginLink(email: string, redirect: string = DEFAULT_REDIRECT, links: HostLinks = RELATIVE_LINKS) {
   const token = randomBytes(32).toString('hex');
   const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
   const tokenHash = hashToken(token);
@@ -136,10 +170,10 @@ export async function createLoginLink(email: string, redirect: string = DEFAULT_
   });
 
   const params = new URLSearchParams({ token });
-  const safe = safeRedirect(redirect);
+  const safe = safeRedirect(redirect, links);
   if (safe !== DEFAULT_REDIRECT) params.set('redirect', safe);
 
-  return { code, loginUrl: `${siteUrl()}/auth/verify?${params.toString()}` };
+  return { code, loginUrl: `${canonicalSiteUrl()}/auth/verify?${params.toString()}` };
 }
 
 /** "123456" → "123 456" for easier reading in the email. */
@@ -376,6 +410,7 @@ export async function completeLogin(
   email: string,
   remember: boolean,
   redirect: string,
+  req: NextRequest,
 ): Promise<NextResponse | null> {
   const [user] = await db
     .select()
@@ -390,7 +425,16 @@ export async function completeLogin(
   const maxAge = sessionMaxAge(user.role, remember);
   const sessionToken = await createSessionToken({ userId: user.id, email: user.email, role: user.role }, maxAge);
 
-  const res = NextResponse.json({ success: true, redirect: safeRedirect(redirect) });
-  res.cookies.set(sessionCookieOptions(sessionToken, maxAge));
+  const host = req.headers.get('host');
+  const res = NextResponse.json({ success: true, redirect: safeRedirect(redirect, requestHostLinks(req)) });
+
+  // Domain=.npcollab.com only with subdomains on and on an npcollab.com host
+  const domain = sessionCookieDomain(host, subdomainsEnabled());
+  const lines = loginCookieLines({ host, domain, token: sessionToken, maxAge, secure: isSecureCookieEnv() });
+  if (lines) {
+    for (const line of lines) res.headers.append('Set-Cookie', line);
+  } else {
+    res.cookies.set(sessionCookieOptions(sessionToken, maxAge));
+  }
   return res;
 }
