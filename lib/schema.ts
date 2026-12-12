@@ -283,6 +283,32 @@ export const practiceEntries = pgTable('practice_entries', {
   check('practice_entries_notes_length', sql`${t.notes} IS NULL OR char_length(${t.notes}) <= 1000`),
 ]);
 
+// case_entries (Record space). A reflective case log: the member's own
+// learning from practice, private to user_id. Never a patient record; the app
+// rejects text that looks like a patient identifier (lib/case-privacy.ts).
+// standards holds NP standard keys from lib/record-rules.ts, at least one.
+export const caseEntries = pgTable('case_entries', {
+  id:         uuid('id').primaryKey().defaultRandom(),
+  userId:     uuid('user_id').notNull().references(() => usersV2.id),
+  entryDate:  date('entry_date', { mode: 'string' }).notNull(),
+  setting:    text('setting'),
+  title:      text('title').notNull(),
+  summary:    text('summary'),
+  reflection: text('reflection'),
+  learning:   text('learning'),
+  standards:  text('standards').array().notNull(),
+  createdAt:  timestamp('created_at').notNull().defaultNow(),
+  updatedAt:  timestamp('updated_at').notNull().defaultNow(),
+}, (t) => [
+  index('case_entries_user_entry_date_idx').on(t.userId, t.entryDate),
+  check('case_entries_title_length', sql`char_length(${t.title}) BETWEEN 1 AND 200`),
+  check('case_entries_setting_length', sql`${t.setting} IS NULL OR char_length(${t.setting}) <= 200`),
+  check('case_entries_summary_length', sql`${t.summary} IS NULL OR char_length(${t.summary}) <= 1500`),
+  check('case_entries_reflection_length', sql`${t.reflection} IS NULL OR char_length(${t.reflection}) <= 1500`),
+  check('case_entries_learning_length', sql`${t.learning} IS NULL OR char_length(${t.learning}) <= 1000`),
+  check('case_entries_standards_not_empty', sql`cardinality(${t.standards}) >= 1`),
+]);
+
 // mentors
 export const mentors = pgTable('mentors', {
   id:            serial('id').primaryKey(),
@@ -431,6 +457,8 @@ export type CpdEntry             = typeof cpdEntries.$inferSelect;
 export type NewCpdEntry          = typeof cpdEntries.$inferInsert;
 export type PracticeEntry        = typeof practiceEntries.$inferSelect;
 export type NewPracticeEntry     = typeof practiceEntries.$inferInsert;
+export type CaseEntry            = typeof caseEntries.$inferSelect;
+export type NewCaseEntry         = typeof caseEntries.$inferInsert;
 export type Mentor               = typeof mentors.$inferSelect;
 export type NewMentor            = typeof mentors.$inferInsert;
 export type MentoringRequest     = typeof mentoringRequests.$inferSelect;
