@@ -12,9 +12,11 @@ import {
   loginEmailText,
   normaliseEmail,
   recordAndCount,
+  requestHostLinks,
   safeRedirect,
   sendLoginEmail,
 } from '@/lib/login-links';
+import type { HostLinks } from '@/lib/hosts';
 
 // Always return the same response, whatever happened, so addresses can't be probed.
 // The real reason goes to the error log (AdminDashboard → Error Logs).
@@ -46,7 +48,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Please enter a valid email address.' }, { status: 400 });
   }
 
-  const redirect = safeRedirect(body.redirect);
+  const links = requestHostLinks(req);
+  const redirect = safeRedirect(body.redirect, links);
   const ip = getClientIp(req);
 
   try {
@@ -58,7 +61,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (email) {
-      const reason = await sendLinkIfAllowed(email, ip, redirect);
+      const reason = await sendLinkIfAllowed(email, ip, redirect, links);
       if (reason) {
         await logError('[request-login]', `Login link not sent to ${email} (IP ${ip}): ${reason}`);
       }
@@ -74,7 +77,7 @@ export async function POST(req: NextRequest) {
 }
 
 /** Sends a login email if limits and account status allow. Returns the reason if not sent. */
-async function sendLinkIfAllowed(email: string, ip: string, redirect: string): Promise<string | null> {
+async function sendLinkIfAllowed(email: string, ip: string, redirect: string, links: HostLinks): Promise<string | null> {
   const { emailCount, ipCount } = await recordAndCount('login_request', email, ip);
 
   if (ipCount > RATE_LIMITS.requestsPerIp) {
@@ -94,7 +97,7 @@ async function sendLinkIfAllowed(email: string, ip: string, redirect: string): P
   if (!user.approved) return 'account not approved yet';
   if (!user.active) return 'account is disabled (active = false)';
 
-  const { code, loginUrl } = await createLoginLink(email, redirect);
+  const { code, loginUrl } = await createLoginLink(email, redirect, links);
   await sendLoginEmail(
     email,
     'Your NPCollab login link',

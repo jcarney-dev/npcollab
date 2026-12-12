@@ -1,4 +1,5 @@
-import Link from 'next/link';
+// Internal paths; links to the right host when subdomains are on
+import { SpaceLink as Link } from '@/components/HostLinks';
 import type { CpdListEntry } from '@/lib/cpd';
 import { activityTypeLabel, formatHours, formatIsoDate } from '@/lib/cpd-shared';
 import DeleteEntryButton from './DeleteEntryButton';

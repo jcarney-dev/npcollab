@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { spaceHref } from '@/lib/hosts-server';
 import { memberNpStatus, previewSpacesUser } from '@/lib/spaces-server';
 import {
   createManualEntry,
@@ -37,7 +38,7 @@ export async function createCpdEntry(prev: CpdFormState, formData: FormData): Pr
   }
 
   revalidatePath('/record', 'layout');
-  redirect(`/record/cpd?year=${registrationYearOf(result.input.activityDate)}&saved=1`);
+  redirect(await spaceHref(`/record/cpd?year=${registrationYearOf(result.input.activityDate)}&saved=1`));
 }
 
 export async function updateCpdEntry(id: string, prev: CpdFormState, formData: FormData): Promise<CpdFormState> {
@@ -62,12 +63,12 @@ export async function updateCpdEntry(id: string, prev: CpdFormState, formData: F
   }
 
   revalidatePath('/record', 'layout');
-  redirect(`/record/cpd?year=${registrationYearOf(result.input.activityDate)}&saved=1`);
+  redirect(await spaceHref(`/record/cpd?year=${registrationYearOf(result.input.activityDate)}&saved=1`));
 }
 
 export async function deleteCpdEntry(id: string, year: string): Promise<void> {
   const user = await previewSpacesUser();
-  if (!user) redirect('/record/cpd');
+  if (!user) redirect(await spaceHref('/record/cpd'));
 
   const back = parseRegistrationYear(year);
   const yearParam = back ? `year=${back}&` : '';
@@ -76,9 +77,9 @@ export async function deleteCpdEntry(id: string, year: string): Promise<void> {
     deleted = await deleteEntry(user.id, id);
   } catch (err) {
     await logCpdError('[record/cpd/delete]', err);
-    redirect(`/record/cpd?${yearParam}error=delete`);
+    redirect(await spaceHref(`/record/cpd?${yearParam}error=delete`));
   }
 
   revalidatePath('/record', 'layout');
-  redirect(`/record/cpd?${yearParam}${deleted ? 'deleted=1' : 'error=delete'}`);
+  redirect(await spaceHref(`/record/cpd?${yearParam}${deleted ? 'deleted=1' : 'error=delete'}`));
 }

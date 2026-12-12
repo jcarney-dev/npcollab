@@ -64,7 +64,8 @@ const RESEND_COOLDOWN_SECONDS = 30;
 function LoginInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  // Passed to the server, which only accepts a relative path on this site
+  // Passed to the server, which only accepts a relative path on this site, or
+  // (with subdomains on) a URL on one of our own hosts
   const redirect = searchParams.get('redirect') ?? '';
 
   const [step, setStep] = useState<'email' | 'code'>(searchParams.get('code') ? 'code' : 'email');
@@ -150,7 +151,10 @@ function LoginInner() {
       });
       const json = await res.json();
       if (json.success) {
-        router.replace(json.redirect || '/dashboard');
+        // The server only returns a path, or a URL on one of our own hosts
+        const target: string = json.redirect || '/dashboard';
+        if (/^https?:\/\//.test(target)) window.location.assign(target);
+        else router.replace(target);
         return; // keep the button disabled while we navigate
       }
       setError(json.message || "That code didn't work. Please try again.");

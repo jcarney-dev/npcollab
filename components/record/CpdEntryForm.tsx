@@ -1,7 +1,8 @@
 'use client';
 
 import { useActionState } from 'react';
-import Link from 'next/link';
+// Internal paths; links to the right host when subdomains are on
+import { SpaceLink as Link } from '@/components/HostLinks';
 import {
   ACTIVITY_TYPES,
   HOURS_MAX,

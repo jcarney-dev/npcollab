@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { spaceHref } from '@/lib/hosts-server';
 import { previewSpacesUser } from '@/lib/spaces-server';
 import {
   createCaseEntry,
@@ -45,7 +46,7 @@ export async function createCaseAction(prev: CaseFormState, formData: FormData):
   }
 
   revalidatePath('/record', 'layout');
-  redirect('/record/cases?saved=1');
+  redirect(await spaceHref('/record/cases?saved=1'));
 }
 
 export async function updateCaseAction(id: string, prev: CaseFormState, formData: FormData): Promise<CaseFormState> {
@@ -67,21 +68,21 @@ export async function updateCaseAction(id: string, prev: CaseFormState, formData
   }
 
   revalidatePath('/record', 'layout');
-  redirect('/record/cases?saved=1');
+  redirect(await spaceHref('/record/cases?saved=1'));
 }
 
 export async function deleteCaseAction(id: string): Promise<void> {
   const user = await previewSpacesUser();
-  if (!user) redirect('/record/cases');
+  if (!user) redirect(await spaceHref('/record/cases'));
 
   let deleted = false;
   try {
     deleted = await deleteEntry(user.id, id);
   } catch (err) {
     await logCaseError('[record/cases/delete]', err);
-    redirect('/record/cases?error=delete');
+    redirect(await spaceHref('/record/cases?error=delete'));
   }
 
   revalidatePath('/record', 'layout');
-  redirect(`/record/cases?${deleted ? 'deleted=1' : 'error=delete'}`);
+  redirect(await spaceHref(`/record/cases?${deleted ? 'deleted=1' : 'error=delete'}`));
 }

@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+// Internal paths; links to the right host when subdomains are on
+import { SpaceLink as Link } from '@/components/HostLinks';
 import { notFound } from 'next/navigation';
+import { spaceHref } from '@/lib/hosts-server';
 import { memberNpStatus, previewSpacesUser } from '@/lib/spaces-server';
 import type { NpStatus } from '@/lib/np-status';
 import {
@@ -76,7 +78,7 @@ export default async function RecordCpdPage({
       )}
 
       <div className="record-toolbar">
-        <form method="GET" action="/record/cpd" className="record-year-form">
+        <form method="GET" action={await spaceHref('/record/cpd')} className="record-year-form">
           <label htmlFor="year">Registration year</label>
           <div className="record-year-controls">
             <select id="year" name="year" defaultValue={String(year)}>

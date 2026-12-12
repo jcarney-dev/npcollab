@@ -1,7 +1,8 @@
 'use client';
 
 import { useActionState } from 'react';
-import Link from 'next/link';
+// Internal paths; links to the right host when subdomains are on
+import { SpaceLink as Link } from '@/components/HostLinks';
 import { PATIENT_INFO_NOTICE } from '@/lib/cpd-shared';
 import {
   PRACTICE_CATEGORIES,

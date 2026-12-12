@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Script from 'next/script';
+import { headers } from 'next/headers';
 import './globals.css';
 
 const SITE_URL = 'https://npcollab.com';
@@ -78,11 +79,15 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // Per-request CSP nonce from proxy.ts (lib/csp.ts). Next.js adds it to its
+  // own scripts; third-party <Script> tags need it passed in.
+  const nonce = (await headers()).get('x-nonce') ?? undefined;
+
   return (
     <html lang="en" data-scroll-behavior="smooth">
       <body>
@@ -92,6 +97,7 @@ export default function RootLayout({
           data-website-id="5cfaccab-92d7-4059-8a82-f9d71f0dc77e"
           data-exclude-search="true"
           strategy="afterInteractive"
+          nonce={nonce}
         />
       </body>
     </html>

@@ -1,9 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { jwtVerify } from 'jose';
+import { classifyHost, routeForHost, siteOrigins, subdomainsEnabled } from '@/lib/hosts';
+import {
+  DOMAIN_SESSION_MARKER,
+  SESSION_COOKIE,
+  domainWideClearLines,
+  isSecureCookieEnv,
+  upgradeSessionLines,
+} from '@/lib/session-cookies';
+import { buildCsp, createNonce, cspHeaderName, cspMode } from '@/lib/csp';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
-
-const SESSION_COOKIE = 'npcollab_session';
 
 // Routes that are fully public — no session required
 const PUBLIC_PREFIXES = [
@@ -42,6 +49,10 @@ const PROTECTED_PREFIXES = [
 // Admin-only routes
 const ADMIN_PREFIXES = ['/admin'];
 
+// An old host-only session is moved to the domain-wide cookie only if it has
+// at least this long left; shorter ones simply run out.
+const MIN_UPGRADE_SECONDS = 60;
+
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function getSecret(): Uint8Array {
@@ -54,6 +65,7 @@ interface SessionPayload {
   userId: string;
   email: string;
   role: string;
+  exp?: number;
 }
 
 async function verifySession(token: string): Promise<SessionPayload | null> {
@@ -78,60 +90,130 @@ function requiresAdmin(pathname: string): boolean {
   return ADMIN_PREFIXES.some(prefix => pathname.startsWith(prefix));
 }
 
-// ── Middleware ────────────────────────────────────────────────────────────────
+/** Where the access checks send people: the main host when on a space host. */
+interface GateUrls {
+  login: (withRedirect: boolean) => URL;
+  dashboard: () => URL;
+}
 
-export async function proxy(req: NextRequest) {
-  const { pathname } = req.nextUrl;
+function expireBadSession(res: NextResponse, host: string | null): NextResponse {
+  res.cookies.delete(SESSION_COOKIE);
+  for (const line of domainWideClearLines(host, isSecureCookieEnv())) res.headers.append('Set-Cookie', line);
+  return res;
+}
 
+/**
+ * The access checks, run on the path that will actually be served (after any
+ * rewrite), so a crafted Host or X-Forwarded-Host header can't skip them.
+ * Returns a redirect, or null to let the request through.
+ */
+async function gate(req: NextRequest, path: string, urls: GateUrls, host: string | null): Promise<NextResponse | null> {
   // Always allow public routes through
-  if (isPublic(pathname)) {
-    return NextResponse.next();
-  }
+  if (isPublic(path)) return null;
 
   const token = req.cookies.get(SESSION_COOKIE)?.value;
 
   // ── Admin routes ──────────────────────────────────────────────────────────
-  if (requiresAdmin(pathname)) {
-    if (!token) {
-      const loginUrl = new URL('/login', req.url);
-      loginUrl.searchParams.set('redirect', pathname);
-      return NextResponse.redirect(loginUrl);
-    }
+  if (requiresAdmin(path)) {
+    if (!token) return NextResponse.redirect(urls.login(true));
 
     const session = await verifySession(token);
-    if (!session) {
-      const res = NextResponse.redirect(new URL('/login', req.url));
-      res.cookies.delete(SESSION_COOKIE);
-      return res;
-    }
+    if (!session) return expireBadSession(NextResponse.redirect(urls.login(false)), host);
 
-    if (session.role !== 'admin') {
-      return NextResponse.redirect(new URL('/dashboard', req.url));
-    }
+    if (session.role !== 'admin') return NextResponse.redirect(urls.dashboard());
 
-    return NextResponse.next();
+    return null;
   }
 
   // ── Protected routes ──────────────────────────────────────────────────────
-  if (requiresSession(pathname)) {
-    if (!token) {
-      const loginUrl = new URL('/login', req.url);
-      loginUrl.searchParams.set('redirect', pathname);
-      return NextResponse.redirect(loginUrl);
-    }
+  if (requiresSession(path)) {
+    if (!token) return NextResponse.redirect(urls.login(true));
 
     const session = await verifySession(token);
-    if (!session) {
-      const res = NextResponse.redirect(new URL('/login', req.url));
-      res.cookies.delete(SESSION_COOKIE);
-      return res;
-    }
+    if (!session) return expireBadSession(NextResponse.redirect(urls.login(false)), host);
 
     // Session is valid at the JWT level — active/approved checks happen in the page
-    return NextResponse.next();
+    return null;
   }
 
-  return NextResponse.next();
+  return null;
+}
+
+// ── Proxy ─────────────────────────────────────────────────────────────────────
+
+export async function proxy(req: NextRequest) {
+  const { pathname, search } = req.nextUrl;
+  // Only the Host header decides the space. X-Forwarded-Host is never read.
+  const host = req.headers.get('host');
+  const enabled = subdomainsEnabled();
+  const route = routeForHost(host, pathname, search, enabled);
+
+  if (route.action === 'redirect') return NextResponse.redirect(route.url);
+
+  const info = classifyHost(host);
+  const onSpaceHost = route.action === 'rewrite' && info.family !== null;
+  const origins = info.family ? siteOrigins(info.family) : null;
+
+  const urls: GateUrls = onSpaceHost && origins
+    ? {
+        // Log in on the main host, then come back to the clean URL on this host
+        login: withRedirect => {
+          const url = new URL('/login', origins.main);
+          if (withRedirect) url.searchParams.set('redirect', `${origins[info.label]}${pathname}`);
+          return url;
+        },
+        dashboard: () => new URL('/dashboard', origins.main),
+      }
+    : {
+        login: withRedirect => {
+          const url = new URL('/login', req.url);
+          if (withRedirect) url.searchParams.set('redirect', route.path);
+          return url;
+        },
+        dashboard: () => new URL('/dashboard', req.url),
+      };
+
+  const blocked = await gate(req, route.path, urls, host);
+  if (blocked) return blocked;
+
+  // ── Content Security Policy (nonce per request; see lib/csp.ts) ──────────
+  const mode = cspMode();
+  let csp: string | null = null;
+  let requestInit: { request: { headers: Headers } } | undefined;
+  if (mode !== 'off') {
+    const nonce = createNonce();
+    csp = buildCsp({ nonce, host, dev: process.env.NODE_ENV === 'development' });
+    const requestHeaders = new Headers(req.headers);
+    requestHeaders.set('x-nonce', nonce);
+    requestHeaders.set(cspHeaderName(mode), csp);
+    requestInit = { request: { headers: requestHeaders } };
+  }
+
+  let res: NextResponse;
+  if (route.action === 'rewrite') {
+    const url = req.nextUrl.clone();
+    url.pathname = route.path;
+    res = NextResponse.rewrite(url, requestInit);
+  } else {
+    res = requestInit ? NextResponse.next(requestInit) : NextResponse.next();
+  }
+  if (csp) res.headers.set(cspHeaderName(mode), csp);
+
+  // ── Move an old host-only session to the domain-wide cookie ──────────────
+  // Only on npcollab.com itself, only with the switch on, and only once (the
+  // marker cookie says it's done). Same token, same expiry.
+  if (enabled && info.family?.production && info.label === 'main' && !req.cookies.get(DOMAIN_SESSION_MARKER)) {
+    const token = req.cookies.get(SESSION_COOKIE)?.value;
+    if (token) {
+      const session = await verifySession(token);
+      const remaining = session?.exp ? session.exp - Math.floor(Date.now() / 1000) : 0;
+      if (remaining >= MIN_UPGRADE_SECONDS) {
+        for (const line of upgradeSessionLines(token, remaining, isSecureCookieEnv())) res.headers.append('Set-Cookie', line);
+      }
+    }
+  }
+
+  return res;
 }
 
 export const config = {

@@ -1,8 +1,10 @@
 'use client';
 
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import { useState } from 'react';
+// Every sidebar link is an internal path; SpaceLink sends it to the right
+// host when subdomains are on (a Learn link on record.npcollab.com goes to
+// npcollab.com) and leaves it relative when they are off.
+import { SpaceLink as Link, logOut, useHostLinks, useInternalPathname } from './HostLinks';
 import { SidebarSponsorCard } from './SponsorCard';
 import { LogoHorizontal } from './brand/Logo';
 import type { Sponsor, UserV2 } from '@/lib/schema';
@@ -226,7 +228,8 @@ export default function Sidebar({ isOpen, onClose, sponsor, adPreviewMode = fals
       .filter(([key]) => lockedSettings[key] === 'true')
       .map(([, path]) => path)
   );
-  const pathname = usePathname();
+  const pathname = useInternalPathname();
+  const { links } = useHostLinks();
 
   // MSK group is expanded by default when on any MSK sub-page
   const onMskPage = pathname.startsWith(MSK_PREFIX + '/');
@@ -637,10 +640,7 @@ export default function Sidebar({ isOpen, onClose, sponsor, adPreviewMode = fals
                 </Link>
               )}
               <button
-                onClick={async () => {
-                  await fetch('/api/auth/logout', { method: 'POST' });
-                  window.location.href = '/login';
-                }}
+                onClick={() => logOut(links)}
                 className="nav-item"
                 style={{
                   width: '100%',

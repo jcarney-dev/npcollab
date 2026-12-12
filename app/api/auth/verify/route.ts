@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { logError } from '@/lib/logger';
-import { completeLogin, consumeLinkToken, safeRedirect } from '@/lib/login-links';
+import { completeLogin, consumeLinkToken, requestHostLinks, safeRedirect } from '@/lib/login-links';
 
 /**
  * POST /api/auth/verify — body: { token, remember?, redirect? }
@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
   }
 
   const remember = body.remember !== false; // on by default
-  const redirect = safeRedirect(body.redirect);
+  const redirect = safeRedirect(body.redirect, requestHostLinks(req));
 
   try {
     const result = await consumeLinkToken(token);
@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: result.error }, { status: result.error === 'invalid' ? 400 : 410 });
     }
 
-    const res = await completeLogin(result.email, remember, redirect);
+    const res = await completeLogin(result.email, remember, redirect, req);
     if (!res) {
       await logError('[auth/verify]', `Valid link used but ${result.email} is not approved and active; no session created`);
       return NextResponse.json({ success: false, error: 'invalid' }, { status: 403 });

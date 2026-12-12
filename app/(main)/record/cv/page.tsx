@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+// Internal paths; links to the right host when subdomains are on
+import { SpaceLink as Link } from '@/components/HostLinks';
 import { notFound } from 'next/navigation';
 import { previewSpacesUser } from '@/lib/spaces-server';
 import { cvProfile, logCvError, type CvProfile } from '@/lib/cv';
