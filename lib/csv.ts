@@ -19,3 +19,14 @@ export function csvCell(value: string | number | null | undefined): string {
 export function toCsv(rows: (string | number | null | undefined)[][]): string {
   return '﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
+
+/**
+ * Hours for a CSV cell: a plain number with a fixed number of decimal places
+ * and no thousands separator, as the CPD export writes them ("7.50"), so
+ * spreadsheets read every cell, totals included, as the same kind of number.
+ * 450 -> "450.0", "0" -> "0.0", 1234.5 -> "1234.5" (with decimals = 1).
+ */
+export function csvHours(value: string | number, decimals: number): string {
+  const n = typeof value === 'number' ? value : Number(value);
+  return (Number.isFinite(n) ? n : 0).toFixed(decimals);
+}
