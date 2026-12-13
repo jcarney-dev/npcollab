@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { Logo } from '@/components/brand/Logo';
 import { Turnstile } from '@marsidev/react-turnstile';
 
 const STATES = ['NSW', 'VIC', 'QLD', 'WA', 'SA', 'TAS', 'ACT', 'NT'];
@@ -128,15 +129,8 @@ export default function RequestAccessForm({ turnstileSiteKey }: Props) {
 
         {/* Logo */}
         <div style={{ textAlign: 'center', marginBottom: '32px' }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
-            <span style={{ fontSize: '26px' }}>⚕</span>
-            <span style={{
-              fontFamily: 'var(--font-heading)',
-              fontWeight: 700,
-              fontSize: '22px',
-              color: '#fff',
-              letterSpacing: '-0.02em',
-            }}>NPCollab</span>
+          <div style={{ display: 'inline-block', lineHeight: 0, marginBottom: '6px' }}>
+            <Logo size={41} />
           </div>
           <div style={{ color: 'var(--gold)', fontSize: '12px', fontWeight: 500 }}>
             Australian Nurse Practitioners

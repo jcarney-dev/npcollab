@@ -62,9 +62,9 @@ export default async function HomePage() {
         },
         logo: {
           '@type': 'ImageObject',
-          url: 'https://npcollab.com/og-image.png',
-          width: 1200,
-          height: 630,
+          url: 'https://npcollab.com/apple-touch-icon.png',
+          width: 180,
+          height: 180,
         },
       },
       {

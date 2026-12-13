@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { LogoHorizontal, LogoMark } from './brand/Logo';
+import { Logo } from './brand/Logo';
 import { SpaceLink, logOut, useHostLinks, useInternalPathname } from './HostLinks';
 import { spaceForPath, visibleSpaces } from '@/lib/spaces';
 import type { UserV2 } from '@/lib/schema';
@@ -31,8 +31,8 @@ export default function TopBar({ sessionUser, showPreviewSpaces, onMenu }: TopBa
           </svg>
         </button>
         <SpaceLink href="/" className="space-bar-logo" aria-label="NPCollab home">
-          <LogoHorizontal tone="dark" height={34} className="space-bar-logo-full" />
-          <LogoMark tone="dark" size={30} className="space-bar-logo-mark" />
+          <Logo size={34} className="space-bar-logo-full" />
+          <Logo wordmark={false} size={30} className="space-bar-logo-mark" />
         </SpaceLink>
       </div>
 

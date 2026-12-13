@@ -50,7 +50,9 @@ export const metadata: Metadata = {
     description: DEFAULT_DESCRIPTION,
     images: [
       {
-        url: '/og-image.png',
+        // Ring logo card (source: docs/brand/npcollab-og.html). The old
+        // /og-image.png stays in public/ for links shared before the change.
+        url: '/brand/npcollab-og.png',
         width: 1200,
         height: 630,
         alt: 'NPCollab — The Australian NP Platform',
@@ -61,16 +63,15 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: `${SITE_NAME} — The Australian Nurse Practitioner Platform`,
     description: DEFAULT_DESCRIPTION,
-    images: ['/og-image.png'],
+    images: ['/brand/npcollab-og.png'],
   },
   alternates: {
     canonical: SITE_URL,
   },
   icons: {
     icon: [
-      // Brand-kit SVG first; favicon.ico is only for browsers without SVG
-      // favicons. The old 16/32px PNGs stay in public/ but are no longer
-      // listed, so browsers don't pick them over the SVG.
+      // Brand-kit SVG first; favicon.ico (also the ring) is only for
+      // browsers without SVG favicons.
       { url: '/brand/npcollab-favicon.svg', type: 'image/svg+xml', sizes: 'any' },
       { url: '/favicon.ico', sizes: '32x32' },
     ],

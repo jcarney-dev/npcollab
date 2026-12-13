@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { Logo } from '@/components/brand/Logo';
 
 const labelStyle: React.CSSProperties = {
   display: 'block',
@@ -192,20 +193,8 @@ function LoginInner() {
       }}>
         {/* Logo */}
         <div style={{ textAlign: 'center', marginBottom: '40px' }}>
-          <div style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '10px',
-            marginBottom: '8px',
-          }}>
-            <span style={{ fontSize: '28px' }}>⚕</span>
-            <span style={{
-              fontFamily: 'var(--font-heading)',
-              fontWeight: 700,
-              fontSize: '24px',
-              color: '#fff',
-              letterSpacing: '-0.02em',
-            }}>NPCollab</span>
+          <div style={{ display: 'inline-block', lineHeight: 0, marginBottom: '8px' }}>
+            <Logo size={45} />
           </div>
           <div style={{ color: 'var(--gold)', fontSize: '13px', fontWeight: 500 }}>
             Australian Nurse Practitioners
